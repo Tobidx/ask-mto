@@ -1,7 +1,7 @@
 # Core dependencies
-langchain
-langchain-community
-langchain-openai
+langchain<1.0
+langchain-community<1.0
+langchain-openai<1.0
 fastapi
 python-dotenv
 uvicorn
