@@ -1,53 +1,32 @@
 # Use Python 3.11 slim image
 FROM python:3.11-slim
 
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8000 \
-    PYTHONPATH=/app/ask-mto-genai
+# Install system dependencies required for FAISS and healthchecks
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    build-essential \
+    libopenblas-dev \
+    curl && \
+    rm -rf /var/lib/apt/lists/*
 
 # Set working directory
-WORKDIR /app/ask-mto-genai
+WORKDIR /app
 
-# Copy only what's needed
-COPY ask-mto-genai/ .
+# Copy requirements first to leverage Docker cache
+COPY apps/backend/requirements.txt .
 
-# Install critical dependencies first with verification
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir \
-        uvicorn \
-        fastapi \
-        PyYAML \
-        python-dotenv \
-        pydantic \
-        azure-cosmos>=4.5.1 \
-        azure-core \
-        azure-identity && \
-    # Verify critical dependencies
-    python -c "import uvicorn; print('✅ uvicorn installed')" && \
-    python -c "import fastapi; print('✅ fastapi installed')" && \
-    python -c "import yaml; print('✅ PyYAML installed')" && \
-    python -c "import dotenv; print('✅ python-dotenv installed')" && \
-    python -c "import pydantic; print('✅ pydantic installed')" && \
-    python -c "import azure.cosmos; print('✅ azure-cosmos installed')" && \
-    python -c "import azure.core; print('✅ azure-core installed')" && \
-    python -c "import azure.identity; print('✅ azure-identity installed')"
-
-# Now install the rest of the requirements
+# Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Print environment info for debugging
-RUN echo "=== Python Environment ===" && \
-    python --version && \
-    echo "\n=== Installed Packages ===" && \
-    pip list && \
-    echo "\n=== Working Directory ===" && \
-    pwd && ls -la && \
-    echo "\n=== Python Path ===" && \
-    python -c "import sys; print('\n'.join(sys.path))" && \
-    echo "\n=== Contents of requirements.txt ===" && \
-    cat requirements.txt
+# Copy the rest of the application
+COPY apps/backend/ .
 
-# The command to run when the container starts
-CMD uvicorn app.main:app --host 0.0.0.0 --port $PORT --log-level debug 
+# Set Python path
+ENV PYTHONPATH=/app
+
+# Add healthcheck
+HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:${PORT:-8000}/health || exit 1
+
+# Run the application
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --log-level debug
