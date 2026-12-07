@@ -59,6 +59,7 @@ from app.config import config
 from app.cosmosdb import store_session
 from app.monitoring import track_request, track_rag_performance, log_info, log_error
 from app.semantic_kernel import enhance_answer, suggest_followups, store_conversation
+from app.verifier import verify_answer, regenerate_answer
 
 print("✅ All dependencies imported successfully!")
 
@@ -701,6 +702,24 @@ async def ask_question(query: Question):
         fallback_question = enhanced_question if enhanced_question != query.question else query.question
         answer = rag.fallback_chain.predict(question=fallback_question).strip()
 
+    # 3b) Verifier agent: check the answer against the retrieved passages.
+    # If a claim is unsupported, regenerate once with the claims named,
+    # then verify the new answer. Fails open: a verifier error never
+    # blocks the answer.
+    verdict = verify_answer(rag.direct_llm, query.question, answer, docs)
+    verified = verdict.get("supported")
+    if verified is False:
+        print(f"🔎 Verifier flagged unsupported claims: {verdict.get('unsupported_claims')}")
+        corrected = regenerate_answer(
+            rag.direct_llm, query.question, docs,
+            verdict.get("unsupported_claims", []),
+            history_text=history_text, language=query.language)
+        if corrected:
+            answer = corrected
+            verdict = verify_answer(rag.direct_llm, query.question, answer, docs)
+            verified = verdict.get("supported")
+    print(f"🔎 Verifier verdict: supported={verified}")
+
     # 4) Store conversation context for follow-up questions
     conversation_context["last_question"] = query.question
     conversation_context["last_answer"] = answer
@@ -725,7 +744,8 @@ async def ask_question(query: Question):
     # 7) Return answer (and optional top-3 sources, cleaned for display)
     payload = {
         "answer": answer,
-        "sources": [clean_excerpt(d.page_content) for d in docs[:3]]
+        "sources": [clean_excerpt(d.page_content) for d in docs[:3]],
+        "verified": verified
     }
     if not is_followup and query.language != "fr":
         _answer_cache[cache_key] = payload
@@ -768,7 +788,7 @@ async def ask_question_stream(query: Question):
 
         def cached_events():
             yield f"data: {json.dumps({'type': 'token', 'text': cached['answer']})}\n\n"
-            yield f"data: {json.dumps({'type': 'done', 'sources': cached['sources']})}\n\n"
+            yield f"data: {json.dumps({'type': 'done', 'sources': cached['sources'], 'verified': cached.get('verified')})}\n\n"
 
         return StreamingResponse(
             cached_events(), media_type="text/event-stream",
@@ -803,9 +823,17 @@ async def ask_question_stream(query: Question):
             print(f"⚠️ Streaming generation failed: {e}")
             yield f"data: {json.dumps({'type': 'error', 'message': 'Generation failed'})}\n\n"
             return
+        # Verifier agent: check the completed answer against the passages
+        # and report the verdict in the done event. Tokens are already
+        # sent, so streaming does not regenerate in v1; /ask does.
+        verified = None
+        if full:
+            verdict = verify_answer(rag.direct_llm, question, full, docs)
+            verified = verdict.get("supported")
+            print(f"🔎 Verifier verdict (stream): supported={verified}")
         if not is_followup and query.language != "fr" and full:
-            _answer_cache[cache_key] = {"answer": full, "sources": sources}
-        yield f"data: {json.dumps({'type': 'done', 'sources': sources})}\n\n"
+            _answer_cache[cache_key] = {"answer": full, "sources": sources, "verified": verified}
+        yield f"data: {json.dumps({'type': 'done', 'sources': sources, 'verified': verified})}\n\n"
 
     return StreamingResponse(
         events(), media_type="text/event-stream",
