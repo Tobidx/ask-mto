@@ -16,6 +16,9 @@ A production Retrieval-Augmented Generation (RAG) chatbot that answers questions
 - Answers follow a consistent structure: direct answer first, then **Key rules**, **Steps**, and **Watch out** sections only when they apply
 - Conversational: follow-ups and challenges ("I thought it was 15") are rewritten into standalone questions using the chat history before retrieval, so context is never lost
 - **G1 Practice Test mode** ([/quiz](https://ask-mto.com/quiz)): generates a scored multiple-choice test from handbook passages across 10 topics, with per-question explanations and sources. Answers are held server-side until submission
+- **Streaming answers:** chat replies stream token by token over server-sent events (`/ask/stream`), so reading can start while the answer is still being written
+- **Road-sign photos:** upload a photo of a sign in the chat; a GPT-4o-mini vision pass describes it (shape, colour, symbols), the description drives retrieval, and the answer is grounded in the handbook like any other
+- **Bilingual:** an EN/FR toggle switches the whole interface and the answers (headings included) to French; the answer cache is language-aware so the two never mix
 
 ## Architecture
 
@@ -52,8 +55,8 @@ Latest run (2026-12-06, against the production backend):
 | Questions | 24 |
 | Passed | 24 (100%) |
 | Answers with sources | 100% |
-| Latency, average | 2.32s |
-| Latency, p95 | 3.00s |
+| Latency, average | 2.01s |
+| Latency, p95 | 2.60s |
 
 The eval has already earned its keep, twice. Its first run caught the app confidently answering that an accompanying driver's blood-alcohol limit is "zero" — wrong; the handbook says less than 0.05, and zero is the *G1 driver's* rule. Retrieval had not surfaced the right passage, so the model substituted a similar rule. Fixes: retrieval widened from k=5 to k=8 and an explicit no-rule-transfer grounding rule added to the prompt. The question now answers correctly.
 
@@ -91,9 +94,8 @@ evals/           Regression eval: questions.json, run_evals.py, results.json
 ## Roadmap
 
 - RAGAS-based evaluation (v2)
-- Road-sign photo questions (vision model + RAG)
-- French language toggle
 - Rebuild the vectorstore from a cleaner handbook extraction (the current OCR lost most apostrophes, e.g. "driver s licence")
+- Streaming for the practice test and photo answers (chat already streams)
 
 ## Disclaimer
 
