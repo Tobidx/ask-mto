@@ -14,6 +14,17 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
+  themeColor: "#2563eb",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Ask MTO",
+  },
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/apple-touch-icon.png",
+  },
   title: "Ask MTO — Ontario G1/G2 Licensing Assistant",
   description:
     "Ask anything about Ontario G1 and G2 licensing, road tests and requirements. Answers grounded in the Official MTO Driver's Handbook, with sources, a G1 practice test, road-sign photo help, and English/French support.",
