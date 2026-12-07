@@ -27,18 +27,43 @@ BASE_URL = sys.argv[1] if len(sys.argv) > 1 else "https://mindful-spontaneity-pr
 HERE = Path(__file__).parent
 
 
+def _post_ask(payload: bytes):
+    """POST /ask once. Uses requests when available: raw urllib from the
+    eval machine gets ~30% of its connections closed by the egress path
+    (curl and requests to the same endpoint are clean), and a transport
+    drop is not an answer failure."""
+    try:
+        import requests
+        resp = requests.post(
+            f"{BASE_URL}/ask", data=payload,
+            headers={"Content-Type": "application/json"}, timeout=120)
+        resp.raise_for_status()
+        return resp.json()
+    except ImportError:
+        req = urllib.request.Request(
+            f"{BASE_URL}/ask",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return json.loads(resp.read())
+
+
 def ask(question: str) -> tuple[str, list, float, object]:
     payload = json.dumps({"question": question}).encode()
-    req = urllib.request.Request(
-        f"{BASE_URL}/ask",
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    start = time.time()
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        data = json.loads(resp.read())
-    return data.get("answer", ""), data.get("sources", []), time.time() - start, data.get("verified")
+    last_err = None
+    for attempt in range(2):
+        start = time.time()
+        try:
+            data = _post_ask(payload)
+            return (data.get("answer", ""), data.get("sources", []),
+                    time.time() - start, data.get("verified"))
+        except Exception as e:
+            last_err = e
+            if attempt == 0:
+                time.sleep(2)
+    raise last_err
 
 
 def main() -> None:
