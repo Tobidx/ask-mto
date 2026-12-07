@@ -1,375 +1,103 @@
-# 🚗 Ask MTO - AI-Powered Ontario Driver's Handbook Assistant
+# Ask MTO — Ontario Driver's Licensing Assistant
 
-*Get instant, accurate answers about Ontario driving rules from the official MTO Driver's Handbook using advanced AI and semantic search.*
+A production Retrieval-Augmented Generation (RAG) chatbot that answers questions about Ontario driver's licensing, grounded in the Official MTO Driver's Handbook, with a cited source excerpt on every answer.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com/)
-[![Railway](https://img.shields.io/badge/Deployed%20on-Railway-blueviolet)](https://railway.app)
+**Live demo: [ask-mto.com](https://ask-mto.com)** · API docs: [/docs](https://mindful-spontaneity-production-f5117311.up.railway.app/docs)
 
----
+![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-green.svg)
+![Next.js](https://img.shields.io/badge/Next.js-14.2-black)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-## 🎯 What is Ask MTO?
+## What it does
 
-**Ask MTO** is an intelligent chatbot that provides instant, accurate answers about Ontario driving rules using advanced **Retrieval-Augmented Generation (RAG)** technology. Instead of manually searching through the 200+ page MTO Driver's Handbook, simply ask your question in plain English and get precise answers.
+- Answers G1/G2 licensing questions in plain language: eligibility, restrictions, road tests, signs, and rules of the road
+- Every answer is grounded in retrieved handbook passages and returns up to 3 cleaned source excerpts the user can expand and read
+- Answers follow a consistent structure: direct answer first, then **Key rules**, **Steps**, and **Watch out** sections only when they apply
+- Conversational: follow-ups and challenges ("I thought it was 15") are rewritten into standalone questions using the chat history before retrieval, so context is never lost
 
-### 🧠 **How It Works**
-1. **Enhanced Document Processing**: Uses OCR + TF-IDF analysis to extract and organize the MTO handbook content
-2. **Semantic Search**: FAISS vector database enables lightning-fast similarity search through 72 smart chunks
-3. **AI Generation**: OpenAI GPT generates natural, helpful answers based on the retrieved content
+## Architecture
 
-
-### 💡 **Perfect For**
-- **New Drivers**: G1/G2 license requirements and rules
-- **Road Test Prep**: Specific driving procedures and regulations  
-- **Quick References**: Speed limits, right-of-way, traffic signs
-- **Driving Instructors**: Accurate, source-backed teaching material
-
----
-
-## ✨ **Live Demo**
-
-🚀 **Try it now**: https://mto-ai.up.railway.app/
-📚 **API Docs**: https://ask-mto.up.railway.app/docs
-
-### **Example Questions**
-- "What is a G1 license and how do I get one?"
-- "What should I do at a four-way stop?"
-- "What are the speed limits in residential areas?"
-- "When can I turn right on a red light?"
-
----
-
-## 🏗️ **System Architecture**
-
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Frontend      │    │    Backend      │    │  AI/Database    │
-│   (Next.js)     │───▶│   (FastAPI)     │───▶│     Stack       │
-│                 │    │                 │    │                 │
-│ • Chat UI       │    │ • RAG Pipeline  │    │ • OpenAI GPT    │
-│ • Question      │    │ • API Endpoints │    │ • FAISS Vector  │
-│ • Responses     │    │ • Error Handling│    │ • TF-IDF Search │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
+```mermaid
+flowchart LR
+    U[User] --> F[Next.js 14 frontend<br/>React + Tailwind, react-markdown]
+    F -->|POST /ask + history| B[FastAPI backend]
+    B --> C[Condense chain<br/>follow-up → standalone question]
+    C --> R[FAISS retriever<br/>text-embedding-ada-002, k=8]
+    R --> V[(Vectorstore<br/>72 handbook chunks, OCR + TF-IDF)]
+    B --> L[GPT-4o-mini<br/>structured, grounded prompt]
+    L --> B
+    B -->|answer + source excerpts| F
 ```
 
-### **🔬 Technical Stack**
+Both services deploy on Railway from this repo: the backend from `apps/backend` (Dockerfile, auto-deploys on push), the frontend from `apps/frontend` (Nixpacks). The RAG components preload in a background thread at startup, and standalone repeat questions are served from an in-memory answer cache.
 
-**Frontend**
-- **Next.js 15** - Modern React framework
-- **TypeScript** - Type safety
-- **Tailwind CSS** - Styling
-- **Railway** - Deployment platform
+## Engineering highlights
 
-**Backend** 
-- **FastAPI** - High-performance Python API
-- **LangChain** - RAG pipeline orchestration
-- **FAISS** - Vector similarity search
-- **OpenAI GPT** - Language generation
-- **Railway** - Cloud deployment
+- **Conversational retrieval:** a dedicated condense chain (LangChain `LLMChain`) rewrites follow-ups against the last 6 messages; the frontend sends history with each request. This replaced a keyword heuristic that silently dropped context.
+- **Grounding controls:** the prompt forbids inventing facts and forbids transferring rules between licence classes or people (a real failure this caught is documented under Evaluation). Specific facts (numbers, limits, fees) are held to a stricter standard than general definitions.
+- **Structured output:** answers are generated in a fixed markdown structure and rendered with `react-markdown`; source excerpts are cleaned server-side (sentence-boundary start, OCR bullet repair, 280-char cap) and shown as collapsible citation cards.
+- **Performance:** startup preloading removed a ~22s cold first question; measured warm latency is ~2.1s average end to end (see Evaluation). Repeat questions hit the in-memory cache.
+- **Production debugging:** this app has survived a LangChain 1.x breaking change (fixed by pinning `langchain<1.0`), an OpenAI model deprecation (`gpt-3.5-turbo` → `gpt-4o-mini`, embeddings intentionally unchanged so the FAISS index stayed valid), and an exhausted API quota, each diagnosed from live logs and API responses.
 
-**Data Processing**
-- **OCR + TF-IDF** - Enhanced text extraction and analysis
-- **Semantic Chunking** - Smart content segmentation
-- **Vector Embeddings** - Semantic search capabilities
+## Evaluation
 
----
+A regression eval lives in [`evals/`](evals/): 24 G1 questions with known handbook facts, run against the live API by `evals/run_evals.py`. Each answer is scored on whether it contains the expected fact, whether handbook sources were returned, and latency.
 
-## 📁 **Project Structure**
+Latest run (2026-12-06, against the production backend):
 
-```
-ask-mto/
-├── apps/
-│   ├── backend/                    # FastAPI Backend
-│   │   ├── app/
-│   │   │   ├── main.py            # API endpoints & RAG system
-│   │   │   ├── config.py          # Configuration management
-│   │   │   ├── cosmosdb.py        # Session storage
-│   │   │   ├── monitoring.py      # Performance tracking
-│   │   │   ├── semantic_kernel.py # AI orchestration
-│   │   │   └── utils.py           # PDF processing utilities
-│   │   ├── data/
-│   │   │   └── mto_drive.pdf      # Official MTO handbook
-│   │   ├── vectorstore/           # FAISS database
-│   │   │   ├── index.faiss        # Vector index (72 chunks)
-│   │   │   └── index.pkl          # Metadata
-│   │   ├── scripts/
-│   │   │   └── rebuild_vectorstore_ocr_tfidf.py  # Database builder
-│   │   ├── Dockerfile             # Container configuration
-│   │   ├── requirements.txt       # Python dependencies
-│   │   ├── prompt.yaml            # AI prompt templates
-│   │   └── railway.toml           # Railway deployment config
-│   └── frontend/                   # Next.js Frontend
-│       ├── src/app/
-│       │   ├── page.tsx           # Main chat interface
-│       │   ├── layout.tsx         # App layout
-│       │   └── globals.css        # Styling
-│       ├── package.json           # Node dependencies
-│       └── railway.toml           # Railway deployment config
-├── Dockerfile                     # Root container (legacy)
-├── railway.toml                   # Root Railway config
-└── README.md                      # This guide
-```
+| Metric | Result |
+|---|---|
+| Questions | 24 |
+| Passed | 22 (91.7%) |
+| Answers with sources | 100% |
+| Latency, average | 2.16s |
+| Latency, p95 | 3.05s |
 
----
+The eval has already earned its keep. Its first run caught the app confidently answering that an accompanying driver's blood-alcohol limit is "zero" — wrong; the handbook says less than 0.05, and zero is the *G1 driver's* rule. Retrieval had not surfaced the right passage, so the model substituted a similar rule. Fixes: retrieval widened from k=5 to k=8 and an explicit no-rule-transfer grounding rule added to the prompt. The question now answers correctly.
 
-## 🚀 **Quick Start**
+The 2 remaining failures are also retrieval misses, of a different kind: for "What does a flashing red traffic light mean?" and "What does a diamond-shaped sign mean?", the retrieved passages are unrelated (steering technique, following distance). The signs and signals content lives in images and tables in the handbook, so its OCR chunks are the weakest in the index and rank poorly. With grounding enforced, the model now declines instead of answering from its own knowledge — the safer failure for a licensing tool, and the reason the roadmap below leads with a data-side fix. This tension, hallucination vs. over-refusal, is the honest state of the system.
 
-### **🌐 Option 1: Use the Live Version**
-Just visit https://mto-ai.up.railway.app/ - no setup required!
+Planned: RAGAS scoring (faithfulness, answer relevancy, context precision) as eval v2; a stub already exists at `apps/backend/app/eval_ragas.py`.
 
-### **💻 Option 2: Local Development**
+## Run it locally
 
-#### **Prerequisites**
-- Python 3.11+
-- Node.js 20+
-- OpenAI API key ([Get one here](https://platform.openai.com/api-keys))
-
-#### **1. Clone & Setup Backend**
-```bash
-# Clone the repository
-git clone https://github.com/Tobidx/ask-mto.git
-cd ask-mto/apps/backend
-
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Set your OpenAI API key
-echo "OPENAI_API_KEY=your_openai_api_key_here" > .env
-
-# The vectorstore is already built and included in the repo
-# Backend starts on http://localhost:8000
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-#### **2. Setup Frontend**
-```bash
-# Open new terminal
-cd ask-mto/apps/frontend
-
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-# Frontend starts on http://localhost:3000
-```
-
-#### **3. Test the System**
-```bash
-# Test the API
-curl -X POST "http://localhost:8000/ask" \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What is a G1 license?"}'
-
-# Visit http://localhost:3000 for the chat interface
-```
-
----
-
-## 🔧 **Configuration**
-
-### **Environment Variables**
-
-Create `.env` in `apps/backend/`:
-```env
-# Required
-OPENAI_API_KEY=your_openai_api_key_here
-
-# Optional
-AZURE_MONITOR_CONNECTION_STRING=your_azure_monitor_string
-DEBUG=false
-PORT=8000
-CORS_ORIGINS=http://localhost:3000,https://your-frontend-url.com
-```
-
-### **Building Your Own Vectorstore**
-
-If you want to rebuild the knowledge base:
+Prerequisites: Python 3.11+, Node.js 20+, an OpenAI API key.
 
 ```bash
+# Backend
 cd apps/backend
+pip install -r requirements.txt
+echo "OPENAI_API_KEY=your_key_here" > .env
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+# The FAISS vectorstore is committed in apps/backend/vectorstore — no build step needed.
 
-# 1. Place your PDF in data/mto_drive.pdf
-# 2. Ensure OPENAI_API_KEY is set
-# 3. Run the rebuild script
-python scripts/rebuild_vectorstore_ocr_tfidf.py
+# Frontend (new terminal)
+cd apps/frontend
+npm install
+NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
+# Open http://localhost:3000
 ```
 
-This will:
-- Extract text using enhanced OCR
-- Analyze content with TF-IDF for important terms
-- Create 72 smart chunks optimized for driving questions
-- Build FAISS vector index with OpenAI embeddings
-- Save to `vectorstore/` directory
+## Project structure
 
----
-
-## 🚀 **Railway Deployment** 
-
-This project is configured for **Railway** - a modern deployment platform.
-
-### **Backend Deployment**
-
-1. **Connect Repository**
-   - Fork this repo to your GitHub
-   - Connect to Railway (railway.app)
-   - Deploy from `apps/backend`
-
-2. **Set Environment Variables**
-   ```bash
-   # In Railway dashboard → Backend service → Variables
-   OPENAI_API_KEY=your_openai_api_key_here
-   ```
-
-3. **Deploy**
-   - Railway auto-deploys on git push
-   - Uses `apps/backend/Dockerfile`
-   - Includes pre-built vectorstore
-
-### **Frontend Deployment**
-
-1. **Deploy Frontend**
-   - Create new Railway service from `apps/frontend`
-   - Set environment variable:
-   ```bash
-   NEXT_PUBLIC_API_URL=https://your-backend-service.up.railway.app
-   ```
-
-2. **Custom Domains** (Optional)
-   - Add custom domain in Railway dashboard
-   - Configure DNS as instructed
-
-### **🔗 Railway Configuration Files**
-
-The project includes Railway configuration:
-- `apps/backend/railway.toml` - Backend deployment
-- `apps/frontend/railway.toml` - Frontend deployment  
-- `railway.toml` - Root configuration
-
----
-
-
-
-## 🧪 **Testing & Quality**
-
-### **Manual Testing**
-```bash
-# Test basic functionality
-curl -X POST "http://localhost:8000/ask" \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What should I do at a stop sign?"}'
-
-# Test enhanced features  
-curl -X POST "http://localhost:8000/ask-enhanced" \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What are the G2 license restrictions?"}'
+```
+apps/backend/    FastAPI RAG API (app/main.py), prompt.yaml, Dockerfile, vectorstore/
+apps/frontend/   Next.js chat UI (src/app/page.tsx)
+evals/           Regression eval: questions.json, run_evals.py, results.json
 ```
 
+## Roadmap
 
----
+- RAGAS-based evaluation (v2) and retrieval improvements for the signs/signals chapters, whose OCR chunks are the weakest in the index
+- Streaming responses (SSE) to cut perceived latency
+- G1 practice-test mode generated from the handbook
+- Rebuild the vectorstore from a cleaner handbook extraction (the current OCR lost most apostrophes, e.g. "driver s licence")
 
-## 🛠️ **Development Guide**
+## Disclaimer
 
-### **Adding New Features**
+Ask MTO is an independent educational project. It is **not affiliated with the Ontario Ministry of Transportation or the Government of Ontario**. Always confirm current rules in the [Official MTO Driver's Handbook](https://www.ontario.ca/document/official-mto-drivers-handbook).
 
-**Backend (FastAPI):**
-1. Add endpoints in `apps/backend/app/main.py`
-2. Extend RAG pipeline functionality
-3. Update configuration in `app/config.py`
-4. Add monitoring in `app/monitoring.py`
+## License
 
-**Frontend (Next.js):**
-1. Update chat interface in `src/app/page.tsx`
-2. Add new components in `src/components/`
-3. Modify styles in `src/app/globals.css`
-
-### **Updating the Knowledge Base**
-
-When the MTO handbook is updated:
-1. Replace `apps/backend/data/mto_drive.pdf`
-2. Run `python scripts/rebuild_vectorstore_ocr_tfidf.py`
-3. Commit and push the new `vectorstore/` files
-4. Deploy to Railway
-
----
-
-
-### **📚 Data Sources**
-- **Official MTO content only** - no external or unofficial sources
-- **Unmodified handbook content** - preserves official information
-- **Source verification** - every answer includes handbook references
-
----
-
-
-### **💻 Code Contributions**
-1. Fork the repository
-2. Create feature branch: `git checkout -b feature/amazing-feature`
-3. Make your changes and test thoroughly
-4. Commit with clear messages
-5. Push and create Pull Request
-
-### **📝 Documentation**
-- Improve this README
-- Add code comments
-- Create tutorials
-- Update API documentation
-
----
-
-
-## 📄 **License**
-
-This project is licensed under the **MIT License** - see [LICENSE](LICENSE) for details.
-
-**What this means:**
-- ✅ Free to use for personal/commercial projects
-- ✅ Modify and distribute as needed  
-- ✅ Private use allowed
-- ❗ Include license notice in distributions
-
----
-
-## 🚨 **Important Disclaimers**
-
-### **⚖️ Legal Notice**
-This application provides information from the Ontario MTO Driver's Handbook for **educational purposes only**. 
-
-**Always:**
-- Refer to the [official MTO website](https://www.ontario.ca/document/official-mto-drivers-handbook) for current regulations
-- Verify information with licensed driving instructors
-- Check for recent updates to traffic laws
-
-### **🏢 Affiliation**
-This project is **NOT affiliated** with:
-- The Ontario Ministry of Transportation (MTO)
-- The Government of Ontario
-- Any official government agency
-
-This is an independent educational tool using publicly available materials.
-
----
-
-
-### **📚 Official Resources**
-- **MTO Driver's Handbook**: [ontario.ca/document/official-mto-drivers-handbook](https://www.ontario.ca/document/official-mto-drivers-handbook)
-- **Drive Test Booking**: [drivetest.ca](https://drivetest.ca)
-
-### **🛠️ Tech Stack**
-- **Railway**: [railway.app](https://railway.app)
-- **OpenAI**: [platform.openai.com](https://platform.openai.com)
-- **FastAPI**: [fastapi.tiangolo.com](https://fastapi.tiangolo.com)
-- **Next.js**: [nextjs.org](https://nextjs.org)
-
----
-
-
----
-
-**Ready to become a safer, more knowledgeable Ontario driver?** 
-
-🚀 **[Try Ask MTO Now →](Your-Railway-Frontend-URL)**
-
-*Built with ❤️ for the Ontario driving community* 
+MIT
