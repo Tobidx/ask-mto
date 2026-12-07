@@ -26,15 +26,17 @@ Choose exactly one tool:
 - "answer": a factual question about licensing, rules of the road, signs, tests or driving in Ontario, or anything else that is not clearly one of the tools below.
 - "quiz": the user wants practice questions, a quiz, a practice test or a drill, without asking for a readiness judgement.
 - "readiness": the user asks whether they are ready for their test, whether they should book it, or wants a full mock test that judges readiness.
+- "plan": the user wants a study plan, a study schedule, or a day-by-day plan to prepare for their test over several days.
 
 Also extract slots:
 - "count": if the user states how many questions they want, that number, otherwise null.
+- "days": for the plan tool, if the user states over how many days they want to study, that number, otherwise null.
 - "topic": if the user names one of these topics, copy its name exactly, otherwise null: {topics}
 
 Return ONLY a JSON object, no other text:
-{{"tool": "answer", "count": null, "topic": null}}"""
+{{"tool": "answer", "count": null, "topic": null, "days": null}}"""
 
-TOOLS = {"answer", "quiz", "readiness"}
+TOOLS = {"answer", "quiz", "readiness", "plan"}
 
 
 def _parse_route(raw):
@@ -55,10 +57,14 @@ def _parse_route(raw):
     count = data.get("count")
     if not isinstance(count, int) or isinstance(count, bool):
         count = None
+    days = data.get("days")
+    if not isinstance(days, int) or isinstance(days, bool):
+        days = None
     topic = data.get("topic")
     if not isinstance(topic, str) or not topic.strip():
         topic = None
-    return {"tool": data["tool"], "count": count, "topic": topic}
+    return {"tool": data["tool"], "count": count, "topic": topic,
+            "days": days}
 
 
 def _count_from_text(message):
@@ -66,6 +72,22 @@ def _count_from_text(message):
     m = re.search(r"\b(\d{1,2})\s*(?:questions?|qs)\b", message.lower())
     if m:
         return int(m.group(1))
+    return None
+
+
+def _days_from_text(message):
+    """Fallback slot extraction: 'a 10 day study plan' -> 10."""
+    low = message.lower()
+    m = re.search(r"\b(\d{1,2})\s*(days?|weeks?)\b", low)
+    if m:
+        n = int(m.group(1))
+        return n * 7 if m.group(2).startswith("week") else n
+    m = re.search(r"\b(one|two|three|four)\s+weeks?\b", low)
+    if m:
+        words = {"one": 1, "two": 2, "three": 3, "four": 4}
+        return words[m.group(1)] * 7
+    if "week" in low:
+        return 7
     return None
 
 
@@ -87,8 +109,10 @@ def route_message(llm, message, has_image=False, topics=None):
     could not run and the answer tool was chosen as the fallback.
     """
     if has_image:
-        return {"tool": "sign", "count": None, "topic": None, "checked": True}
-    fallback = {"tool": "answer", "count": None, "topic": None, "checked": False}
+        return {"tool": "sign", "count": None, "topic": None, "days": None,
+                "checked": True}
+    fallback = {"tool": "answer", "count": None, "topic": None,
+                "days": None, "checked": False}
     if not message or not message.strip():
         return fallback
     prompt = ROUTE_PROMPT.format(
@@ -107,6 +131,10 @@ def route_message(llm, message, has_image=False, topics=None):
         route["count"] = _count_from_text(message)
     if route["count"] is not None:
         route["count"] = max(1, min(30, route["count"]))
+    if route.get("days") is None:
+        route["days"] = _days_from_text(message)
+    if route.get("days") is not None:
+        route["days"] = max(1, min(30, route["days"]))
     if route["topic"] is None:
         route["topic"] = _topic_from_text(message, topics)
     elif topics and route["topic"] not in topics:

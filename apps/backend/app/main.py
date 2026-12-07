@@ -508,6 +508,40 @@ def _parse_quiz_json(raw: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+_QUESTION_STOPWORDS = {
+    "what", "does", "do", "is", "are", "the", "a", "an", "in", "on", "at",
+    "of", "to", "you", "your", "when", "how", "can", "should", "must",
+    "with", "for", "it", "this", "that", "mean", "indicate",
+}
+
+
+def _question_tokens(text: str) -> set:
+    words = re.sub(r"\W+", " ", text.lower()).split()
+    return {w for w in words if w not in _QUESTION_STOPWORDS}
+
+
+def _is_duplicate(item, kept) -> bool:
+    """Near-duplicate check: reworded repeats of the same question
+    (same topic, same idea, different phrasing) count as duplicates,
+    not just exact string matches. Picture questions about different
+    signs share one question text but are different questions."""
+    tokens = _question_tokens(item["question"])
+    for other in kept:
+        if item.get("sign") or other.get("sign"):
+            if item.get("sign") != other.get("sign"):
+                continue
+            return True  # same sign asked twice
+        if item.get("topic") != other.get("topic"):
+            continue
+        other_tokens = _question_tokens(other["question"])
+        if not tokens or not other_tokens:
+            continue
+        jaccard = len(tokens & other_tokens) / len(tokens | other_tokens)
+        if jaccard >= 0.5:
+            return True
+    return False
+
+
 @app.post("/quiz")
 async def create_quiz(req: QuizRequest):
     """Generate a G1 practice test grounded in the handbook.
@@ -531,6 +565,22 @@ async def create_quiz(req: QuizRequest):
         topics.extend(pool)
     topics = topics[:count]
 
+    # Picture questions: slots for the signs topic are served from the
+    # curated sign bank (drawn sign image + meaning), like the real G1
+    # test, instead of text-only generated questions. Bank questions are
+    # unique per quiz; if a long quiz exhausts the bank, the remaining
+    # sign slots fall back to generated questions.
+    from app.signs import SIGN_TOPIC, build_sign_questions
+    sign_slots = sum(1 for t in topics if t[0] == SIGN_TOPIC)
+    sign_items = build_sign_questions(sign_slots, random) if sign_slots else []
+    llm_topics = []
+    bank_left = len(sign_items)
+    for t in topics:
+        if t[0] == SIGN_TOPIC and bank_left > 0:
+            bank_left -= 1
+            continue  # covered by a bank question
+        llm_topics.append(t)
+
     def build_one(topic_pair):
         topic_name, topic_query = topic_pair
         try:
@@ -552,17 +602,16 @@ async def create_quiz(req: QuizRequest):
         return item
 
     with ThreadPoolExecutor(max_workers=5) as pool:
-        items = [it for it in pool.map(build_one, topics) if it is not None]
-    # Drop exact-duplicate questions that topic cycling can produce.
-    # (Top-up rounds below regenerate any remaining deficit.)
-    seen = set()
-    unique_items = []
-    for it in items:
-        key = re.sub(r"\W+", " ", it["question"].lower()).strip()
-        if key not in seen:
-            seen.add(key)
-            unique_items.append(it)
-    items = unique_items
+        generated = [it for it in pool.map(build_one, llm_topics)
+                     if it is not None]
+    # Drop duplicate and near-duplicate questions (reworded repeats of
+    # the same idea), which topic cycling can produce. Top-up rounds
+    # below regenerate any remaining deficit.
+    items = []
+    for it in sign_items + generated:
+        if not _is_duplicate(it, items):
+            items.append(it)
+    random.shuffle(items)
     # Top up: failed generations and dedupe can leave a long quiz short.
     # Regenerate the deficit (topics reshuffled) for up to 3 extra rounds.
     attempts = 0
@@ -578,9 +627,7 @@ async def create_quiz(req: QuizRequest):
         with ThreadPoolExecutor(max_workers=5) as pool:
             more = [it for it in pool.map(build_one, extra_topics) if it is not None]
         for it in more:
-            key = re.sub(r"\W+", " ", it["question"].lower()).strip()
-            if key not in seen:
-                seen.add(key)
+            if not _is_duplicate(it, items):
                 items.append(it)
     if len(items) == 0:
         raise HTTPException(status_code=503, detail="Could not generate a quiz right now. Please try again.")
@@ -589,7 +636,8 @@ async def create_quiz(req: QuizRequest):
     return {
         "quiz_id": quiz_id,
         "questions": [
-            {"question": it["question"], "options": it["options"], "topic": it["topic"]}
+            {"question": it["question"], "options": it["options"],
+             "topic": it["topic"], "sign": it.get("sign")}
             for it in items
         ],
     }
@@ -621,6 +669,7 @@ async def submit_quiz(req: QuizSubmit):
             "explanation": item["explanation"],
             "source": item["source"],
             "topic": item["topic"],
+            "sign": item.get("sign"),
         })
     if req.learner_id:
         _persist_study_state()
@@ -942,6 +991,7 @@ class AgentRequest(BaseModel):
     history: List[Dict[str, str]] = []
     language: str = "en"
     image: Optional[str] = None  # data URL or bare base64, routes to the sign tool
+    learner_id: Optional[str] = None  # ties a study plan to the learner's quiz stats
 
 
 @app.post("/agent")
@@ -968,6 +1018,10 @@ async def agent_route(req: AgentRequest):
             image=req.image, question=req.question or None,
             language=req.language))
         return {"tool": "sign", "decision": decision, **result}
+    if tool == "plan":
+        result = await create_study_plan(StudyPlanRequest(
+            learner_id=req.learner_id, days=decision.get("days") or 7))
+        return {"tool": "plan", "decision": decision, **result}
     if tool in ("quiz", "readiness"):
         count = decision["count"] or (10 if tool == "readiness" else 5)
         topics = [decision["topic"]] if decision["topic"] else None
