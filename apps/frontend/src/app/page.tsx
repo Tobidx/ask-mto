@@ -85,12 +85,18 @@ export default function Home() {
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://mindful-spontaneity-production-f5117311.up.railway.app'
+      // Send the recent conversation so follow-ups ("I thought it was 15")
+      // are understood in context. The greeting (id '1') is excluded.
+      const history = messages
+        .filter((m) => m.id !== '1')
+        .slice(-6)
+        .map((m) => ({ role: m.isUser ? 'user' : 'assistant', text: m.text }))
       const response = await fetch(`${apiUrl}/ask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ question: inputText }),
+        body: JSON.stringify({ question: inputText, history }),
       })
 
       if (!response.ok) {
