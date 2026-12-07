@@ -62,6 +62,7 @@ from app.semantic_kernel import enhance_answer, suggest_followups, store_convers
 from app.verifier import verify_answer, regenerate_answer
 from app.router import route_message
 from app.planner import build_plan, record_progress, weak_topics_from_stats
+from app.store import load_state, save_state
 
 print("✅ All dependencies imported successfully!")
 
@@ -322,10 +323,16 @@ conversation_context = {
     "last_answer": ""
 }
 
-# Study plan agent state (in memory, like quiz sessions and the answer
-# cache; plans do not survive a restart in v1).
-_study_plans: Dict[str, Any] = {}
-_learner_stats: Dict[str, Any] = {}
+# Study plan agent state: in memory as the working copy, persisted to
+# the durable store (app/store.py) on every change so plans and learner
+# stats survive restarts and redeploys.
+_persisted = load_state()
+_study_plans: Dict[str, Any] = _persisted["plans"]
+_learner_stats: Dict[str, Any] = _persisted["stats"]
+
+
+def _persist_study_state() -> None:
+    save_state(_study_plans, _learner_stats)
 
 # In-memory cache of answers to standalone (non-follow-up) questions.
 # Repeat questions, such as common G1 questions, return instantly and
@@ -612,6 +619,8 @@ async def submit_quiz(req: QuizSubmit):
             "source": item["source"],
             "topic": item["topic"],
         })
+    if req.learner_id:
+        _persist_study_state()
     return {"score": score, "total": len(items), "results": results}
 
 
@@ -640,6 +649,7 @@ async def create_study_plan(req: StudyPlanRequest):
     weak = weak_topics_from_stats(_learner_stats.get(learner_id, {}), topic_names)
     plan = build_plan(topic_names, days=req.days, weak_topics=weak)
     _study_plans[learner_id] = plan
+    _persist_study_state()
     return {"learner_id": learner_id, "days": len(plan), "plan": plan}
 
 
@@ -659,6 +669,7 @@ async def study_plan_progress(req: StudyPlanProgress):
         raise HTTPException(status_code=404, detail="No study plan for this learner yet.")
     plan = record_progress(plan, req.day, req.score_percent)
     _study_plans[req.learner_id] = plan
+    _persist_study_state()
     return {"learner_id": req.learner_id, "days": len(plan), "plan": plan}
 
 @app.on_event("startup")
