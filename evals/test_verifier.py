@@ -76,4 +76,10 @@ assert "in French" in llm.prompts[0]
 assert regenerate_answer(BoomLLM(), Q, DOCS, ["claim"]) is None
 assert regenerate_answer(FakeLLM(["x"]), Q, DOCS, []) is None
 
-print("verifier tests: 9/9 passed")
+# 10. Verify prompt carries the person/class matching rule (v1.3: the
+# verifier itself passed a rule transferred to the wrong person)
+llm = FakeLLM(['{"supported": true, "unsupported_claims": []}'])
+verify_answer(llm, Q, "Below 0.05.", DOCS)
+assert "different person or licence class" in llm.prompts[0]
+
+print("verifier tests: 10/10 passed")
