@@ -20,7 +20,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     subtitle: "Ontario Driver's Licensing Assistant",
     greeting:
       "Hello! I'm your MTO Assistant. Ask me anything about Ontario driver's licensing, including G1 and G2 requirements.",
-    placeholder: 'Ask about G1/G2 licensing, road tests, requirements...',
+    placeholder: 'Ask about G1, G2, road tests…',
     send: 'Send',
     signPhoto: 'Sign photo',
     searching: 'Searching the handbook...',
@@ -41,7 +41,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     subtitle: "Assistant pour le permis de conduire de l'Ontario",
     greeting:
       "Bonjour! Je suis votre assistant MTO. Posez-moi vos questions sur le permis de conduire de l'Ontario, y compris les exigences G1 et G2.",
-    placeholder: 'Posez une question sur les permis G1/G2, les examens, les exigences...',
+    placeholder: 'Posez votre question…',
     send: 'Envoyer',
     signPhoto: 'Photo du panneau',
     searching: 'Recherche dans le manuel...',
@@ -542,20 +542,12 @@ export default function Home() {
                     ? "Réponses tirées du Guide officiel de l'automobiliste, un test pratique G1, et l'aide par photo pour les panneaux."
                     : 'Answers from the Official Driver’s Handbook, a G1 practice test, and photo help for road signs.'}
                 </p>
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {(lang === 'fr'
-                    ? ['Guide officiel', 'Test pratique', 'Photo de panneau', 'Voix', 'EN / FR']
-                    : ['Handbook-grounded', 'Practice test', 'Sign photos', 'Voice', 'EN / FR']
-                  ).map((pill) => (
-                    <span key={pill} className="px-2 py-0.5 rounded-md border border-white/35 text-white/85 text-[10px] sm:text-[11px] font-display font-bold uppercase tracking-wide">
-                      {pill}
-                    </span>
-                  ))}
-                </div>
               </div>
             </div>
           )}
-          {messages.map((message) => (
+          {messages.map((message, idx) => {
+            if (idx === 0 && messages.length === 1) return null
+            return (
             <div
               key={message.id}
               className={`flex msg-in items-end gap-2 ${message.isUser ? 'justify-end' : 'justify-start'}`}
@@ -661,7 +653,8 @@ export default function Home() {
                 </p>
               </div>
             </div>
-          ))}
+            )
+          })}
 
           {messages.length === 1 && !isLoading && (
             <div className="grid gap-2 pt-1 fade-in">
@@ -702,7 +695,7 @@ export default function Home() {
       </div>
 
       {/* Input Area */}
-      <div className="sticky bottom-0 bg-gradient-to-t from-[#EFE7D2] via-[#EFE7D2]/95 to-transparent pt-2 pb-3 sm:pb-4">
+      <div className="sticky bottom-0 bg-[#EFE7D2] shadow-[0_-10px_28px_rgba(29,31,34,0.10)] pt-2.5 pb-3 sm:pb-4">
         <div className="max-w-4xl mx-auto px-3 sm:px-4">
           {pendingImage && (
             <div className="flex items-center gap-3 mb-2 bg-white rounded-2xl shadow-md border border-[#D8CBA6] px-3 py-2 fade-in">
