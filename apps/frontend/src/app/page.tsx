@@ -104,6 +104,72 @@ const markdownComponents = {
   ),
 }
 
+const Icon = {
+  mic: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <line x1="12" x2="12" y1="19" y2="22" />
+    </svg>
+  ),
+  camera: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
+  ),
+  send: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </svg>
+  ),
+  speaker: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+      <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  ),
+  stop: (
+    <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
+      <rect x="5" y="5" width="14" height="14" rx="2" />
+    </svg>
+  ),
+  thumbUp: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+      <path d="M7 10v12" />
+      <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+    </svg>
+  ),
+  thumbDown: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+      <path d="M17 14V2" />
+      <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
+    </svg>
+  ),
+  plus: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-4 h-4">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
+  arrow: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 shrink-0 text-blue-400">
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  ),
+}
+
+function LogoMark({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  const cls = size === 'lg' ? 'w-14 h-14 rounded-2xl text-2xl' : 'w-10 h-10 rounded-xl text-lg'
+  return (
+    <div className={`${cls} shrink-0 bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 shadow-lg shadow-blue-900/30 ring-1 ring-white/25 flex items-center justify-center`}>
+      <span className="text-white font-extrabold tracking-tight">M</span>
+    </div>
+  )
+}
+
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -385,11 +451,11 @@ export default function Home() {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex flex-col transition-colors">
+      <div className="min-h-screen bg-slate-100 flex flex-col">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
-            <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-white font-bold text-lg">M</span>
+            <div className="mx-auto mb-4 w-fit">
+              <LogoMark size="lg" />
             </div>
             <p className="text-gray-600">Loading...</p>
           </div>
@@ -399,43 +465,44 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex flex-col transition-colors">
+    <div className="min-h-screen bg-gradient-to-b from-slate-100 via-blue-50 to-indigo-50 flex flex-col">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <header className="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 shadow-lg shadow-blue-950/20 sticky top-0 z-20">
+        <div className="max-w-4xl mx-auto px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-              <span className="text-white font-bold text-lg">M</span>
+            <LogoMark />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight leading-tight truncate">
+                Ask MTO
+              </h1>
+              <p className="text-xs sm:text-sm text-blue-200 truncate">{t.subtitle}</p>
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">Ask MTO</h1>
-              <p className="text-sm text-gray-600">{t.subtitle}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+            <div className="flex shrink-0 rounded-full bg-white/10 ring-1 ring-white/20 p-0.5">
               {(['en', 'fr'] as Lang[]).map((l) => (
                 <button
                   key={l}
                   onClick={() => switchLang(l)}
-                  className={`px-3 py-2 text-sm font-medium ${
-                    lang === l ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'
+                  className={`px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
+                    lang === l ? 'bg-white text-blue-900 shadow' : 'text-blue-100 hover:text-white'
                   }`}
                 >
                   {l.toUpperCase()}
                 </button>
               ))}
             </div>
+          </div>
+          <div className="flex gap-2 mt-3">
             <Link
               href="/quiz"
-              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+              className="flex-1 sm:flex-none text-center px-4 py-2 bg-white text-blue-900 text-sm font-semibold rounded-full shadow hover:bg-blue-50 transition-colors"
             >
               {t.quiz}
             </Link>
             <button
               onClick={startNewChat}
-              className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200"
+              className="flex-1 sm:flex-none px-4 py-2 bg-white/10 ring-1 ring-white/25 text-white text-sm font-semibold rounded-full hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-1.5"
             >
+              {Icon.plus}
               {t.newChat}
             </button>
           </div>
@@ -443,18 +510,49 @@ export default function Home() {
       </header>
 
       {/* Chat Messages */}
-      <div className="flex-1 max-w-4xl mx-auto w-full px-4 py-6 overflow-y-auto">
+      <div className="flex-1 max-w-4xl mx-auto w-full px-3 sm:px-4 py-5 sm:py-6 overflow-y-auto">
         <div className="space-y-4">
+          {messages.length === 1 && !isLoading && (
+            <div className="rise-in rounded-3xl bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-900 p-5 sm:p-7 shadow-xl shadow-blue-900/20 text-white overflow-hidden relative">
+              <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/10" />
+              <div className="absolute -right-2 top-16 w-20 h-20 rounded-full bg-white/10" />
+              <div className="relative">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  {lang === 'fr' ? 'Prêt pour votre permis?' : 'Ready for your licence?'}
+                </h2>
+                <p className="text-sm sm:text-base text-blue-100 mt-1.5 max-w-md leading-relaxed">
+                  {lang === 'fr'
+                    ? "Réponses tirées du Guide officiel de l'automobiliste, un test pratique G1, et l'aide par photo pour les panneaux."
+                    : 'Answers from the Official Driver’s Handbook, a G1 practice test, and photo help for road signs.'}
+                </p>
+                <div className="flex flex-wrap gap-1.5 mt-4">
+                  {(lang === 'fr'
+                    ? ['Guide officiel', 'Test pratique', 'Photo de panneau', 'Voix', 'EN / FR']
+                    : ['Handbook-grounded', 'Practice test', 'Sign photos', 'Voice', 'EN / FR']
+                  ).map((pill) => (
+                    <span key={pill} className="px-2.5 py-1 rounded-full bg-white/15 ring-1 ring-white/20 text-[11px] sm:text-xs font-medium">
+                      {pill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
           {messages.map((message) => (
             <div
               key={message.id}
-              className={`flex msg-in ${message.isUser ? 'justify-end' : 'justify-start'}`}
+              className={`flex msg-in items-end gap-2 ${message.isUser ? 'justify-end' : 'justify-start'}`}
             >
+              {!message.isUser && (
+                <div className="hidden sm:flex w-7 h-7 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 shadow items-center justify-center shrink-0 mb-1">
+                  <span className="text-white text-[11px] font-extrabold">M</span>
+                </div>
+              )}
               <div
-                className={`px-4 py-3 rounded-lg ${
+                className={`px-4 py-3 ${
                   message.isUser
-                    ? 'max-w-xs lg:max-w-md bg-blue-600 text-white'
-                    : 'max-w-md lg:max-w-2xl bg-white text-gray-800 shadow-sm border border-gray-200'
+                    ? 'max-w-[85%] sm:max-w-md bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-3xl rounded-br-md shadow-md shadow-blue-600/20'
+                    : 'max-w-[92%] sm:max-w-2xl bg-white text-gray-800 shadow-md shadow-slate-900/5 border border-gray-100 rounded-3xl rounded-bl-md'
                 }`}
               >
                 {message.isUser ? (
@@ -506,9 +604,9 @@ export default function Home() {
                         <button
                           onClick={() => speakMessage(message)}
                           aria-label="Listen to this answer"
-                          className="text-sm px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                          className="p-1.5 rounded-full text-gray-500 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                         >
-                          {speakingId === message.id ? '⏹️' : '🔊'}
+                          {speakingId === message.id ? Icon.stop : Icon.speaker}
                         </button>
                         {rated[message.id] ? (
                           <span className="text-xs text-gray-500">{t.thanks}</span>
@@ -517,16 +615,16 @@ export default function Home() {
                             <button
                               onClick={() => sendFeedback(message, 'up')}
                               aria-label="Helpful answer"
-                              className="text-sm px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                              className="p-1.5 rounded-full text-gray-500 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                             >
-                              👍
+                              {Icon.thumbUp}
                             </button>
                             <button
                               onClick={() => sendFeedback(message, 'down')}
                               aria-label="Unhelpful answer"
-                              className="text-sm px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                              className="p-1.5 rounded-full text-gray-500 hover:bg-red-50 hover:text-red-600 transition-colors"
                             >
-                              👎
+                              {Icon.thumbDown}
                             </button>
                           </>
                         )}
@@ -549,14 +647,18 @@ export default function Home() {
           ))}
 
           {messages.length === 1 && !isLoading && (
-            <div className="flex flex-wrap gap-2 pt-1 fade-in">
+            <div className="grid gap-2 pt-1 fade-in">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 px-1">
+                {lang === 'fr' ? 'Essayez une question' : 'Try a question'}
+              </p>
               {CHIPS[lang].map((chip) => (
                 <button
                   key={chip}
                   onClick={() => sendMessage(chip)}
-                  className="px-3 py-2 bg-white border border-blue-200 text-blue-700 text-sm rounded-full shadow-sm hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                  className="flex items-center justify-between gap-3 w-full text-left px-4 py-3 bg-white border border-gray-200/80 text-gray-800 text-sm font-medium rounded-2xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-800 transition-all"
                 >
-                  {chip}
+                  <span>{chip}</span>
+                  {Icon.arrow}
                 </button>
               ))}
             </div>
@@ -564,7 +666,7 @@ export default function Home() {
 
           {isLoading && messages[messages.length - 1]?.isUser && (
             <div className="flex justify-start">
-              <div className="bg-white text-gray-800 shadow-sm border border-gray-200 max-w-xs lg:max-w-md px-4 py-2 rounded-lg">
+              <div className="bg-white text-gray-800 shadow-md shadow-slate-900/5 border border-gray-100 max-w-xs lg:max-w-md px-4 py-2.5 rounded-3xl rounded-bl-md">
                 <div className="flex items-center space-x-2">
                   <div className="flex space-x-1">
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
@@ -581,28 +683,28 @@ export default function Home() {
       </div>
 
       {/* Input Area */}
-      <div className="bg-white border-t border-gray-200 shadow-lg">
-        <div className="max-w-4xl mx-auto px-4 py-4">
+      <div className="sticky bottom-0 bg-gradient-to-t from-slate-100 via-slate-100/95 to-transparent pt-2 pb-3 sm:pb-4">
+        <div className="max-w-4xl mx-auto px-3 sm:px-4">
           {pendingImage && (
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex items-center gap-3 mb-2 bg-white rounded-2xl shadow-md border border-gray-100 px-3 py-2 fade-in">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={pendingImage}
                 alt="Sign to send"
-                className="h-14 w-auto rounded-md border border-gray-200"
+                className="h-12 w-auto rounded-lg border border-gray-200"
               />
-              <p className="text-sm text-gray-600 flex-1">
+              <p className="text-sm text-gray-600 flex-1 min-w-0">
                 {t.attached}
               </p>
               <button
                 onClick={() => setPendingImage(null)}
-                className="text-sm text-gray-500 hover:text-gray-800"
+                className="text-sm font-medium text-gray-500 hover:text-gray-800 shrink-0"
               >
                 {t.remove}
               </button>
             </div>
           )}
-          <div className="flex gap-2">
+          <div className="flex items-end gap-1.5 sm:gap-2 bg-white rounded-[1.75rem] shadow-xl shadow-slate-900/10 ring-1 ring-gray-200/80 pl-2 pr-1.5 py-1.5">
             <input
               ref={fileInputRef}
               type="file"
@@ -615,45 +717,46 @@ export default function Home() {
               disabled={isLoading}
               title={listening ? 'Listening...' : 'Ask by voice'}
               aria-label="Ask by voice"
-              className={`px-4 py-3 rounded-lg disabled:opacity-50 transition-colors text-sm font-medium ${
+              className={`p-2.5 rounded-full disabled:opacity-50 transition-colors shrink-0 ${
                 listening
-                  ? 'bg-red-100 text-red-700 animate-pulse'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-red-100 text-red-600 animate-pulse'
+                  : 'text-gray-500 hover:bg-blue-50 hover:text-blue-700'
               }`}
             >
-              🎤
+              {Icon.mic}
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={isLoading}
-              title="Upload a photo of a road sign"
-              className="px-4 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50 transition-colors text-sm font-medium"
+              title={t.signPhoto}
+              aria-label={t.signPhoto}
+              className="p-2.5 rounded-full text-gray-500 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 transition-colors shrink-0"
             >
-              {t.signPhoto}
+              {Icon.camera}
             </button>
-            <div className="flex-1 relative">
-              <textarea
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder={t.placeholder}
-                className="w-full px-4 py-3 border border-gray-300 bg-white text-gray-900 placeholder-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                rows={1}
-                disabled={isLoading}
-              />
-            </div>
+            <textarea
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder={t.placeholder}
+              className="flex-1 min-w-0 px-2 py-2.5 bg-transparent text-gray-900 placeholder-gray-400 focus:outline-none resize-none text-[15px]"
+              rows={1}
+              disabled={isLoading}
+            />
             <button
               onClick={() => sendMessage()}
               disabled={(!inputText.trim() && !pendingImage) || isLoading}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              aria-label={t.send}
+              title={t.send}
+              className="p-3 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/30 hover:shadow-lg hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed transition-all shrink-0"
             >
-              {t.send}
+              {Icon.send}
             </button>
           </div>
-          <p className="text-xs text-gray-500 mt-2 text-center">
+          <p className="text-[11px] sm:text-xs text-gray-500 mt-2.5 text-center px-2">
             {t.footer}
           </p>
-          <p className="text-[11px] text-gray-400 mt-1 text-center">
+          <p className="text-[10px] sm:text-[11px] text-gray-400 mt-0.5 text-center px-2">
             {t.disclaimer}
           </p>
         </div>
