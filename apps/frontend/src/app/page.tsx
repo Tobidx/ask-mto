@@ -397,7 +397,7 @@ export default function Home() {
       // request, the /agent router classifies it; quiz and readiness
       // divert to the practice test page with the router's slots.
       // Plain questions skip this and keep the streaming flow below.
-      if (/\b(quiz|practice|mock|drill|test me|am i ready|ready to book|readiness|study plan|study schedule|learning plan|plan my study|plan my test prep|show|picture|photo|look like|looks like)\b/i.test(outgoing)) {
+      if (/\b(quiz|practice|mock|drill|test me|am i ready|ready to book|readiness|study plan|study schedule|learning plan|plan my study|plan my test prep|show|picture|photo|look like|looks like)\b/i.test(outgoing) || (outgoing.trim().split(/\s+/).length <= 9 && /\bsigns?\b/i.test(outgoing))) {
         try {
           const rres = await fetch(`${apiUrl}/agent`, {
             method: 'POST',
