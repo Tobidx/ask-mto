@@ -220,7 +220,8 @@ You are the Official MTO Driver's Handbook Assistant, having a natural conversat
 
 HOW TO RESPOND:
 - Read the user's latest message in light of the conversation. People type with typos, fragments and wrong assumptions. Work out what they actually mean before answering.
-- If their message draws a conclusion, judge the conclusion itself. If it is wrong, say so plainly and warmly in the first sentence (for example "Actually, you can — ..."), then explain why. If it is right, confirm it.
+- ONLY when the user's message states something incorrect or draws a wrong conclusion, correct it plainly and warmly in the first sentence, then explain why. Vary how you say it ("You can, yes — ...", "Good news: ...", "That one's a common mix-up: ...") and never use the same opener twice in one conversation.
+- For an ordinary question, begin DIRECTLY with the answer. Never open an ordinary answer with "Actually", "Not quite", "Well" or any correction-style wording; those are reserved for genuine corrections.
 - Ages, waiting periods and limits in the handbook are usually MINIMUMS or MAXIMUMS, not exact values. If the minimum age is 16, then a person who is 17 or 18 CAN do it. Never answer "not 18" when 18 is above a stated minimum.
 - Open conversationally in 1-2 sentences. Then add "### Key rules", "### Steps" or "### Watch out" sections ONLY when there is extra detail worth structuring.
 - Grounding: for numbers, limits, fees and class-specific rules, use only facts from the context, and never transfer a rule from one licence class or person to another.
@@ -429,6 +430,31 @@ async def ask_image(req: ImageQuestion):
     }
 
 
+class Feedback(BaseModel):
+    question: str
+    answer: str
+    rating: str  # "up" or "down"
+
+
+_feedback_log: List[Dict[str, Any]] = []
+
+
+@app.post("/feedback")
+async def submit_feedback(req: Feedback):
+    """Record a thumbs up/down on an answer (product feedback signal)."""
+    if req.rating not in ("up", "down"):
+        raise HTTPException(status_code=400, detail="rating must be 'up' or 'down'")
+    entry = {
+        "question": req.question[:300],
+        "answer": req.answer[:300],
+        "rating": req.rating,
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    _feedback_log.append(entry)
+    print(f"📝 Feedback ({req.rating}): {entry['question'][:80]}")
+    return {"ok": True, "total": len(_feedback_log)}
+
+
 class QuizRequest(BaseModel):
     count: int = 5
 
@@ -464,12 +490,24 @@ def _parse_quiz_json(raw: str) -> Optional[Dict[str, Any]]:
 
 @app.post("/quiz")
 async def create_quiz(req: QuizRequest):
-    """Generate a G1 practice test grounded in the handbook."""
+    """Generate a G1 practice test grounded in the handbook.
+
+    Up to 30 questions: topics cycle (each pass reshuffled) and questions
+    are generated in parallel so a long test does not take minutes.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
     rag = RAGComponents.get_instance()
-    count = max(1, min(req.count, len(QUIZ_TOPICS)))
-    topics = random.sample(QUIZ_TOPICS, count)
-    items = []
-    for topic_name, topic_query in topics:
+    count = max(1, min(req.count, 30))
+    topics = []
+    while len(topics) < count:
+        pool = QUIZ_TOPICS[:]
+        random.shuffle(pool)
+        topics.extend(pool)
+    topics = topics[:count]
+
+    def build_one(topic_pair):
+        topic_name, topic_query = topic_pair
         try:
             docs = rag.retriever.invoke(topic_query)
         except Exception:
@@ -479,14 +517,26 @@ async def create_quiz(req: QuizRequest):
             raw = rag.quiz_chain.predict(context=context_text, topic=topic_name)
         except Exception as e:
             print(f"⚠️ Quiz generation failed for {topic_name}: {e}")
-            continue
+            return None
         item = _parse_quiz_json(raw)
         if item is None:
             print(f"⚠️ Quiz generation returned invalid JSON for {topic_name}")
-            continue
+            return None
         item["source"] = clean_excerpt(docs[0].page_content) if docs else ""
         item["topic"] = topic_name
-        items.append(item)
+        return item
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        items = [it for it in pool.map(build_one, topics) if it is not None]
+    # Drop exact-duplicate questions that topic cycling can produce.
+    seen = set()
+    unique_items = []
+    for it in items:
+        key = re.sub(r"\W+", " ", it["question"].lower()).strip()
+        if key not in seen:
+            seen.add(key)
+            unique_items.append(it)
+    items = unique_items
     if len(items) < 3:
         raise HTTPException(status_code=503, detail="Could not generate a quiz right now. Please try again.")
     quiz_id = str(uuid.uuid4())
