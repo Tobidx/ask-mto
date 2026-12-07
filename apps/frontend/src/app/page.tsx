@@ -4,6 +4,15 @@ import React, { useState, useRef, useEffect } from 'react'
 import ReactMarkdown from 'react-markdown'
 import Link from 'next/link'
 
+interface PlanDay {
+  day: number
+  focus: string[]
+  review: string[]
+  quiz_topics: string[]
+  quiz_count: number
+  done: boolean
+}
+
 interface Message {
   id: string
   text: string
@@ -11,6 +20,23 @@ interface Message {
   timestamp: Date
   sources?: string[]
   image?: string
+  plan?: PlanDay[]
+}
+
+function getLearnerId(): string {
+  try {
+    let id = window.localStorage.getItem('askmto-learner')
+    if (!id) {
+      id =
+        typeof window.crypto?.randomUUID === 'function'
+          ? window.crypto.randomUUID()
+          : `learner-${Date.now()}-${Math.floor(Math.random() * 1e9)}`
+      window.localStorage.setItem('askmto-learner', id)
+    }
+    return id
+  } catch {
+    return `learner-${Date.now()}`
+  }
 }
 
 type Lang = 'en' | 'fr'
@@ -369,15 +395,35 @@ export default function Home() {
       // request, the /agent router classifies it; quiz and readiness
       // divert to the practice test page with the router's slots.
       // Plain questions skip this and keep the streaming flow below.
-      if (/\b(quiz|practice|mock|drill|test me|am i ready|ready to book|readiness)\b/i.test(outgoing)) {
+      if (/\b(quiz|practice|mock|drill|test me|am i ready|ready to book|readiness|study plan|study schedule|learning plan|plan my study|plan my test prep)\b/i.test(outgoing)) {
         try {
           const rres = await fetch(`${apiUrl}/agent`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question: outgoing, language: lang }),
+            body: JSON.stringify({ question: outgoing, language: lang, learner_id: getLearnerId() }),
           })
           if (rres.ok) {
             const rdata = await rres.json()
+            if (rdata.learner_id) {
+              try {
+                window.localStorage.setItem('askmto-learner', rdata.learner_id)
+              } catch {
+                // storage unavailable; the plan still renders for this chat
+              }
+            }
+            if (rdata.tool === 'plan') {
+              setMessages(prev => [
+                ...prev,
+                {
+                  id: (Date.now() + 1).toString(),
+                  text: `Here is your ${rdata.days}-day study plan. Each day has a short quiz; your weakest topics come first and reviews are spaced so they stick.`,
+                  isUser: false,
+                  timestamp: new Date(),
+                  plan: rdata.plan,
+                },
+              ])
+              return
+            }
             if (rdata.tool === 'quiz' || rdata.tool === 'readiness') {
               const rCount = rdata.decision?.count ?? (rdata.tool === 'readiness' ? 10 : 5)
               const rTopic = rdata.decision?.topic as string | null
@@ -648,6 +694,27 @@ export default function Home() {
                           ))}
                         </div>
                       </details>
+                    )}
+                    {message.plan && message.plan.length > 0 && (
+                      <div className="mt-3 pt-2 border-t border-gray-100 space-y-3">
+                        {message.plan.map((day) => (
+                          <div key={day.day} className="rounded-lg bg-[#F7F1DF] border border-[#D8CBA6] p-3">
+                            <p className="text-sm font-bold text-[#1D1F22]">Day {day.day}</p>
+                            <p className="text-sm text-gray-600">
+                              New: {day.focus.length > 0 ? day.focus.join(', ') : 'review only'}
+                            </p>
+                            {day.review.length > 0 && (
+                              <p className="text-sm text-gray-600">Review: {day.review.join(', ')}</p>
+                            )}
+                            <a
+                              href={`/quiz?autostart=1&count=${day.quiz_count}&topics=${encodeURIComponent(day.quiz_topics.join(','))}&plan_day=${day.day}`}
+                              className="inline-block mt-2 px-3 py-1.5 bg-[#00563E] text-white text-xs font-bold rounded-lg shadow-sm hover:bg-[#003D2B] transition-colors"
+                            >
+                              Start Day {day.day} quiz
+                            </a>
+                          </div>
+                        ))}
+                      </div>
                     )}
                     {!message.isUser && message.id !== '1' && message.text && !(isLoading && message.id === messages[messages.length - 1].id) && (
                       <div className="mt-2 pt-2 border-t border-gray-100 flex items-center gap-2">
