@@ -328,6 +328,86 @@ QUIZ_TOPICS = [
 ]
 
 
+class ImageQuestion(BaseModel):
+    image: str  # data URL (data:image/jpeg;base64,...) or bare base64
+    question: Optional[str] = None
+
+
+@app.post("/ask-image")
+async def ask_image(req: ImageQuestion):
+    """Answer a question about an uploaded road-sign photo.
+
+    A vision pass describes the sign (shape, colour, symbols, text);
+    that description drives retrieval, and the answer is generated with
+    the same grounded conversational chain as text questions.
+    """
+    import base64 as _b64
+
+    rag = RAGComponents.get_instance()
+    data_url = req.image.strip()
+    if data_url.startswith("data:"):
+        header, _, payload = data_url.partition(",")
+        if "base64" not in header or not payload:
+            raise HTTPException(status_code=400, detail="Image must be base64-encoded.")
+        mime = header[5:].split(";")[0] or "image/jpeg"
+    else:
+        payload, mime = data_url, "image/jpeg"
+    try:
+        raw = _b64.b64decode(payload, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not decode the image.")
+    if len(raw) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image is too large (max 5 MB).")
+    if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+        raise HTTPException(status_code=415, detail="Unsupported image type.")
+
+    from langchain_core.messages import HumanMessage
+
+    vision_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, openai_api_key=OPENAI_API_KEY)
+    vision_prompt = (
+        "Describe the road sign or traffic signal in this photo for a driving-handbook lookup. "
+        "State its shape, colours, symbols, arrows and any text or numbers, and what kind of sign "
+        "it appears to be (for example: stop sign, warning sign, speed limit sign). "
+        "If there is no road sign or traffic signal in the photo, say exactly: NO SIGN. "
+        "Reply with the description only, in 1-3 sentences."
+    )
+    try:
+        vision_resp = vision_llm.invoke([
+            HumanMessage(content=[
+                {"type": "text", "text": vision_prompt},
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{payload}"}},
+            ])
+        ])
+        description = (vision_resp.content or "").strip()
+    except Exception as e:
+        print(f"⚠️ Vision pass failed: {e}")
+        raise HTTPException(status_code=502, detail="Could not read the image. Please try again.")
+    if not description or description.upper().startswith("NO SIGN"):
+        return {
+            "answer": "I couldn't spot a road sign or traffic signal in that photo. Try a clearer photo of the sign, taken straight-on if you can.",
+            "sources": [],
+            "description": "",
+        }
+
+    user_q = (req.question or "").strip()
+    retrieval_query = f"road sign {description} {user_q}".strip()
+    try:
+        docs = rag.retriever.invoke(retrieval_query)
+    except Exception:
+        docs = rag.retriever.get_relevant_documents(retrieval_query)
+    context_text = "\n\n".join(d.page_content for d in docs)
+    composed = (
+        f"The user uploaded a photo of a road sign. Vision description: {description}\n"
+        f"User's question: {user_q or 'What does this sign mean, and what must a driver do?'}"
+    )
+    answer = rag.answer_chain.predict(context=context_text, history="", question=composed).strip()
+    return {
+        "answer": answer,
+        "sources": [clean_excerpt(d.page_content) for d in docs[:3]],
+        "description": description,
+    }
+
+
 class QuizRequest(BaseModel):
     count: int = 5
 
