@@ -198,6 +198,22 @@ async def startup_event():
     # RAGComponents.get_instance()
     print("✅ FastAPI server is ready to accept requests.")
 
+def clean_excerpt(text: str, limit: int = 280) -> str:
+    """Turn a raw OCR handbook chunk into a clean, readable source excerpt."""
+    t = re.sub(r"\s+", " ", text).strip()
+    # The OCR turned handbook bullet points into a stray "e" before capitals.
+    t = re.sub(r"\be (?=[A-Z])", "• ", t)
+    # Chunks often start mid-sentence with OCR junk (e.g. "e You must not...").
+    # If the chunk does not start cleanly, skip to the first full sentence.
+    if t and not (t[0].isupper() or t[0].isdigit()):
+        idx = t.find(". ")
+        if idx != -1 and len(t) - (idx + 2) >= 80:
+            t = t[idx + 2:]
+    if len(t) > limit:
+        t = t[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+    return t
+
+
 @app.post("/ask")
 @track_request("/ask", "POST")
 async def ask_question(query: Question):
@@ -247,10 +263,10 @@ async def ask_question(query: Question):
         duration=duration
     )
 
-    # 7) Return answer (and optional top‑3 sources)
+    # 7) Return answer (and optional top-3 sources, cleaned for display)
     return {
         "answer": answer,
-        "sources": [d.page_content for d in docs[:3]]
+        "sources": [clean_excerpt(d.page_content) for d in docs[:3]]
     }
 
 @app.post("/clear-context")
@@ -368,7 +384,7 @@ async def ask_question_enhanced(query: Question):
 
         return {
             "answer": final_answer,
-            "sources": [d.page_content for d in docs[:3]],
+            "sources": [clean_excerpt(d.page_content) for d in docs[:3]],
             "followup_questions": followup_questions,
             "enhanced": enhancement_result.get("success", False),
             "session_id": session_id
