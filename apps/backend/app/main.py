@@ -85,6 +85,7 @@ class RAGComponents:
         self.qa_chain = None
         self.fallback_chain = None
         self.condense_chain = None
+        self.answer_chain = None
         self.retriever = None
 
     @classmethod
@@ -180,6 +181,40 @@ Standalone question:"""
                 prompt=condense_prompt
             )
             print("   -> Condense chain built.")
+
+            # 5. Build conversational answer chain. Unlike RetrievalQA, this
+            # chain sees the actual conversation and the user's exact words,
+            # so it can reason about what the user means (conclusions,
+            # challenges, fragments) instead of only answering a rewritten
+            # question out of context.
+            print("   -> Building conversational answer chain...")
+            answer_prompt = PromptTemplate(
+                input_variables=["context", "history", "question"],
+                template="""
+You are the Official MTO Driver's Handbook Assistant, having a natural conversation with a user about Ontario driving rules. Answer using ONLY the handbook context provided below.
+
+HOW TO RESPOND:
+- Read the user's latest message in light of the conversation. People type with typos, fragments and wrong assumptions. Work out what they actually mean before answering.
+- If their message draws a conclusion, judge the conclusion itself. If it is wrong, say so plainly and warmly in the first sentence (for example "Actually, you can — ..."), then explain why. If it is right, confirm it.
+- Ages, waiting periods and limits in the handbook are usually MINIMUMS or MAXIMUMS, not exact values. If the minimum age is 16, then a person who is 17 or 18 CAN do it. Never answer "not 18" when 18 is above a stated minimum.
+- Open conversationally in 1-2 sentences. Then add "### Key rules", "### Steps" or "### Watch out" sections ONLY when there is extra detail worth structuring.
+- Grounding: for numbers, limits, fees and class-specific rules, use only facts from the context, and never transfer a rule from one licence class or person to another.
+
+Conversation so far:
+{history}
+
+Handbook context:
+{context}
+
+User's latest message: {question}
+
+Your answer:"""
+            )
+            self.answer_chain = LLMChain(
+                llm=ChatOpenAI(model="gpt-4o-mini", temperature=0, openai_api_key=OPENAI_API_KEY),
+                prompt=answer_prompt
+            )
+            print("   -> Conversational answer chain built.")
         except Exception as e:
             print(f"❌ Error loading RAG components: {e}")
             log_error("Failed to load RAG components", e)
@@ -251,11 +286,12 @@ async def ask_question(query: Question):
     start_time = time.time()
     rag = RAGComponents.get_instance()
 
-    # 1) Conversational follow-ups: when the client sends history, rewrite
-    # the follow-up into a standalone question so retrieval and the answer
-    # use the real topic (this also handles challenges like "I thought it
-    # was 15"). Without history, fall back to the legacy keyword heuristic.
+    # 1) Conversation handling. With history, the condense chain produces a
+    # standalone retrieval query, but generation goes through the
+    # conversational answer chain, which sees the real conversation and the
+    # user's exact words. Without history, the plain RetrievalQA path runs.
     enhanced_question = query.question
+    history_text = ""
     if query.history:
         history_text = "\n".join(
             f"{'User' if h.get('role') == 'user' else 'Assistant'}: {h.get('text', '')[:300]}"
@@ -273,15 +309,25 @@ async def ask_question(query: Question):
             enhanced_question = f"Previous question: {conversation_context['last_question']}\\nPrevious answer: {conversation_context['last_answer']}\\nFollow-up question: {query.question}"
 
     # Cache lookup for standalone questions (follow-ups depend on context)
-    is_followup = enhanced_question != query.question
+    is_followup = bool(query.history) or enhanced_question != query.question
     cache_key = query.question.strip().lower()
     if not is_followup and cache_key in _answer_cache:
         return _answer_cache[cache_key]
 
-    # 2) Run RAG
-    resp = rag.qa_chain({"query": enhanced_question})
-    answer = resp["result"].strip()
-    docs = resp["source_documents"]
+    # 2) Retrieve + generate
+    if query.history:
+        try:
+            docs = rag.retriever.invoke(enhanced_question)
+        except Exception:
+            docs = rag.retriever.get_relevant_documents(enhanced_question)
+        context_text = "\n\n".join(d.page_content for d in docs)
+        answer = rag.answer_chain.predict(
+            context=context_text, history=history_text, question=query.question
+        ).strip()
+    else:
+        resp = rag.qa_chain({"query": enhanced_question})
+        answer = resp["result"].strip()
+        docs = resp["source_documents"]
 
     # 2) Debug log top‑3 retrieved chunks
     for i, d in enumerate(docs[:3]):
