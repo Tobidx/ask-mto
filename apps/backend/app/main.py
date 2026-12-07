@@ -60,6 +60,7 @@ from app.cosmosdb import store_session
 from app.monitoring import track_request, track_rag_performance, log_info, log_error
 from app.semantic_kernel import enhance_answer, suggest_followups, store_conversation
 from app.verifier import verify_answer, regenerate_answer
+from app.router import route_message
 
 print("✅ All dependencies imported successfully!")
 
@@ -855,6 +856,50 @@ async def ask_question_stream(query: Question):
         events(), media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+class AgentRequest(BaseModel):
+    question: str
+    history: List[Dict[str, str]] = []
+    language: str = "en"
+    image: Optional[str] = None  # data URL or bare base64, routes to the sign tool
+
+
+@app.post("/agent")
+async def agent_route(req: AgentRequest):
+    """Router agent: classify the message, then dispatch to a tool.
+
+    Tools: answer (the /ask RAG pipeline, verifier included), quiz
+    (practice questions), readiness (a 10-question mock test with an
+    80% pass mark), sign (the /ask-image vision flow, chosen whenever
+    a photo is attached). Fails open to answer.
+    """
+    if not req.question and not req.image:
+        raise HTTPException(status_code=400, detail="Question must not be empty.")
+    rag = RAGComponents.get_instance()
+    decision = route_message(
+        rag.direct_llm, req.question or "",
+        has_image=bool(req.image),
+        topics=[name for name, _ in QUIZ_TOPICS],
+    )
+    tool = decision["tool"]
+    print(f"🧭 Router: tool={tool} count={decision['count']} topic={decision['topic']}")
+    if tool == "sign":
+        result = await ask_image(ImageQuestion(
+            image=req.image, question=req.question or None,
+            language=req.language))
+        return {"tool": "sign", "decision": decision, **result}
+    if tool in ("quiz", "readiness"):
+        count = decision["count"] or (10 if tool == "readiness" else 5)
+        topics = [decision["topic"]] if decision["topic"] else None
+        result = await create_quiz(QuizRequest(count=count, topics=topics))
+        payload = {"tool": tool, "decision": decision, **result}
+        if tool == "readiness":
+            payload["pass_mark_percent"] = 80
+        return payload
+    result = await ask_question(Question(
+        question=req.question, history=req.history, language=req.language))
+    return {"tool": "answer", "decision": decision, **result}
 
 
 @app.post("/clear-context")
