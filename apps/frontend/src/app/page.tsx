@@ -167,10 +167,10 @@ function LogoMark({ size = 'md', onGreen = true }: { size?: 'md' | 'lg'; onGreen
   return (
     <div
       className={`${cls} shrink-0 flex flex-col items-center justify-center shadow-md ${
-        onGreen ? 'bg-white' : 'bg-[#00674C]'
+        onGreen ? 'bg-white' : 'bg-[#00563E]'
       }`}
     >
-      <span className={`font-display font-black leading-none ${mCls} ${onGreen ? 'text-[#00674C]' : 'text-white'}`}>
+      <span className={`font-display font-black leading-none ${mCls} ${onGreen ? 'text-[#00563E]' : 'text-white'}`}>
         M
       </span>
       <span className="block w-4 h-[3px] mt-1 rounded-full bg-[#FFB81C]" />
@@ -459,7 +459,7 @@ export default function Home() {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-[#F6F1E7] flex flex-col">
+      <div className="min-h-screen bg-[#EFE7D2] flex flex-col">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <div className="mx-auto mb-4 w-fit">
@@ -473,11 +473,11 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F1E7] flex flex-col">
+    <div className="min-h-screen bg-[#EFE7D2] flex flex-col">
       {/* Header: built like an Ontario guide sign - green field, white keyline */}
-      <header className="sticky top-0 z-20 bg-[#F6F1E7]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 bg-[#EFE7D2]/95 backdrop-blur-sm">
         <div className="max-w-4xl mx-auto px-2.5 sm:px-4 pt-2.5 sm:pt-3">
-          <div className="sign-panel bg-[#00674C] shadow-lg shadow-[#00674C]/25">
+          <div className="sign-panel bg-[#00563E] shadow-lg shadow-[#00563E]/25">
             <div className="sign-inner px-3.5 sm:px-5 py-3">
               <div className="flex items-center gap-3">
                 <LogoMark />
@@ -507,7 +507,7 @@ export default function Home() {
               <div className="flex gap-2 mt-3">
                 <Link
                   href="/quiz"
-                  className="flex-1 sm:flex-none text-center px-4 py-2 bg-white text-[#004F3A] font-display text-[13px] font-extrabold uppercase tracking-wide rounded-lg shadow hover:bg-[#FFB81C] hover:text-[#1D1F22] transition-colors"
+                  className="flex-1 sm:flex-none text-center px-4 py-2 bg-white text-[#003D2B] font-display text-[13px] font-extrabold uppercase tracking-wide rounded-lg shadow hover:bg-[#FFB81C] hover:text-[#1D1F22] transition-colors"
                 >
                   {t.quiz}
                 </Link>
@@ -561,15 +561,15 @@ export default function Home() {
               className={`flex msg-in items-end gap-2 ${message.isUser ? 'justify-end' : 'justify-start'}`}
             >
               {!message.isUser && (
-                <div className="hidden sm:flex w-7 h-7 rounded-md bg-[#00674C] shadow items-center justify-center shrink-0 mb-1">
+                <div className="hidden sm:flex w-7 h-7 rounded-md bg-[#00563E] shadow items-center justify-center shrink-0 mb-1">
                   <span className="text-white text-[11px] font-display font-black">M</span>
                 </div>
               )}
               <div
                 className={`px-4 py-3 ${
                   message.isUser
-                    ? 'max-w-[85%] sm:max-w-md bg-[#00674C] text-white rounded-2xl rounded-br-md shadow-md shadow-[#00674C]/25 ring-1 ring-inset ring-white/25'
-                    : 'max-w-[92%] sm:max-w-2xl bg-white text-[#1D1F22] shadow-md shadow-[#1D1F22]/5 border border-[#E3DAC4] rounded-2xl rounded-bl-md'
+                    ? 'max-w-[85%] sm:max-w-md bg-[#00563E] text-white rounded-2xl rounded-br-md shadow-md shadow-[#00563E]/25 ring-1 ring-inset ring-white/25'
+                    : 'max-w-[92%] sm:max-w-2xl bg-white text-[#1D1F22] shadow-md shadow-[#1D1F22]/5 border border-[#D8CBA6] rounded-2xl rounded-bl-md'
                 }`}
               >
                 {message.isUser ? (
@@ -591,14 +591,14 @@ export default function Home() {
                     </ReactMarkdown>
                     {message.sources && message.sources.length > 0 && (
                       <details className="mt-3 pt-2 border-t border-gray-100">
-                        <summary className="text-xs font-bold text-[#00674C] cursor-pointer hover:text-[#004F3A]">
+                        <summary className="text-xs font-bold text-[#00563E] cursor-pointer hover:text-[#003D2B]">
                           {t.sources} ({message.sources.length})
                         </summary>
                         <div className="mt-2 space-y-2">
                           {message.sources.map((source, idx) => (
                             <div
                               key={idx}
-                              className="flex gap-2 rounded-lg bg-[#FBF8F0] border border-[#E3DAC4] p-2.5"
+                              className="flex gap-2 rounded-lg bg-[#F7F1DF] border border-[#D8CBA6] p-2.5"
                             >
                               <span className="flex-shrink-0 w-5 h-5 rounded-md bg-[#FFB81C] text-[#1D1F22] text-[11px] font-display font-extrabold flex items-center justify-center">
                                 {idx + 1}
@@ -621,7 +621,7 @@ export default function Home() {
                         <button
                           onClick={() => speakMessage(message)}
                           aria-label="Listen to this answer"
-                          className="p-1.5 rounded-full text-gray-500 hover:bg-[#E7F2ED] hover:text-[#00674C] transition-colors"
+                          className="p-1.5 rounded-full text-gray-500 hover:bg-[#DCEAE0] hover:text-[#00563E] transition-colors"
                         >
                           {speakingId === message.id ? Icon.stop : Icon.speaker}
                         </button>
@@ -632,7 +632,7 @@ export default function Home() {
                             <button
                               onClick={() => sendFeedback(message, 'up')}
                               aria-label="Helpful answer"
-                              className="p-1.5 rounded-full text-gray-500 hover:bg-[#E7F2ED] hover:text-[#00674C] transition-colors"
+                              className="p-1.5 rounded-full text-gray-500 hover:bg-[#DCEAE0] hover:text-[#00563E] transition-colors"
                             >
                               {Icon.thumbUp}
                             </button>
@@ -672,10 +672,10 @@ export default function Home() {
                 <button
                   key={chip}
                   onClick={() => sendMessage(chip)}
-                  className="group flex items-center justify-between gap-3 w-full text-left px-4 py-3 bg-white border border-[#E3DAC4] text-[#1D1F22] text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:border-[#00674C] transition-all"
+                  className="group flex items-center justify-between gap-3 w-full text-left px-4 py-3 bg-white border border-[#D8CBA6] text-[#1D1F22] text-sm font-semibold rounded-xl shadow-sm hover:shadow-md hover:border-[#00563E] transition-all"
                 >
                   <span>{chip}</span>
-                  <span className="shrink-0 w-6 h-6 rounded-md bg-[#00674C] text-white flex items-center justify-center group-hover:bg-[#FFB81C] group-hover:text-[#1D1F22] transition-colors">
+                  <span className="shrink-0 w-6 h-6 rounded-md bg-[#00563E] text-white flex items-center justify-center group-hover:bg-[#FFB81C] group-hover:text-[#1D1F22] transition-colors">
                     {Icon.arrow}
                   </span>
                 </button>
@@ -685,7 +685,7 @@ export default function Home() {
 
           {isLoading && messages[messages.length - 1]?.isUser && (
             <div className="flex justify-start">
-              <div className="bg-white text-gray-800 shadow-md shadow-[#1D1F22]/5 border border-[#E3DAC4] max-w-xs lg:max-w-md px-4 py-2.5 rounded-2xl rounded-bl-md">
+              <div className="bg-white text-gray-800 shadow-md shadow-[#1D1F22]/5 border border-[#D8CBA6] max-w-xs lg:max-w-md px-4 py-2.5 rounded-2xl rounded-bl-md">
                 <div className="flex items-center space-x-2">
                   <div className="flex space-x-1">
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
@@ -702,10 +702,10 @@ export default function Home() {
       </div>
 
       {/* Input Area */}
-      <div className="sticky bottom-0 bg-gradient-to-t from-[#F6F1E7] via-[#F6F1E7]/95 to-transparent pt-2 pb-3 sm:pb-4">
+      <div className="sticky bottom-0 bg-gradient-to-t from-[#EFE7D2] via-[#EFE7D2]/95 to-transparent pt-2 pb-3 sm:pb-4">
         <div className="max-w-4xl mx-auto px-3 sm:px-4">
           {pendingImage && (
-            <div className="flex items-center gap-3 mb-2 bg-white rounded-2xl shadow-md border border-[#E3DAC4] px-3 py-2 fade-in">
+            <div className="flex items-center gap-3 mb-2 bg-white rounded-2xl shadow-md border border-[#D8CBA6] px-3 py-2 fade-in">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={pendingImage}
@@ -723,7 +723,7 @@ export default function Home() {
               </button>
             </div>
           )}
-          <div className="flex items-end gap-1.5 sm:gap-2 bg-white rounded-[1.75rem] shadow-xl shadow-[#1D1F22]/10 ring-1 ring-[#E3DAC4] pl-2 pr-1.5 py-1.5">
+          <div className="flex items-end gap-1.5 sm:gap-2 bg-white rounded-[1.75rem] shadow-xl shadow-[#1D1F22]/10 ring-1 ring-[#D8CBA6] pl-2 pr-1.5 py-1.5">
             <input
               ref={fileInputRef}
               type="file"
@@ -739,7 +739,7 @@ export default function Home() {
               className={`p-2.5 rounded-full disabled:opacity-50 transition-colors shrink-0 ${
                 listening
                   ? 'bg-red-100 text-red-600 animate-pulse'
-                  : 'text-gray-500 hover:bg-[#E7F2ED] hover:text-[#00674C]'
+                  : 'text-gray-500 hover:bg-[#DCEAE0] hover:text-[#00563E]'
               }`}
             >
               {Icon.mic}
@@ -749,7 +749,7 @@ export default function Home() {
               disabled={isLoading}
               title={t.signPhoto}
               aria-label={t.signPhoto}
-              className="p-2.5 rounded-full text-gray-500 hover:bg-[#E7F2ED] hover:text-[#00674C] disabled:opacity-50 transition-colors shrink-0"
+              className="p-2.5 rounded-full text-gray-500 hover:bg-[#DCEAE0] hover:text-[#00563E] disabled:opacity-50 transition-colors shrink-0"
             >
               {Icon.camera}
             </button>

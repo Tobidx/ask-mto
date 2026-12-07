@@ -23,7 +23,7 @@ const overpass = Overpass({
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
-  themeColor: "#00674C",
+  themeColor: "#00563E",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
