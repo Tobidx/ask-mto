@@ -120,6 +120,22 @@ class RAGComponents:
                 embeddings,
                 allow_dangerous_deserialization=True
             )
+            # 1b. Merge the curated supplement: the handbook's signs and
+            # signals content sits in images and tables, so its OCR chunks
+            # are the weakest in the index. supplement.json holds clean,
+            # verified passages for those topics, embedded here with the
+            # backend's own key and merged into the live index.
+            try:
+                supplement_path = os.path.join(os.path.dirname(__file__), "supplement.json")
+                with open(supplement_path, "r", encoding="utf-8") as fh:
+                    supplement = json.load(fh)
+                texts = [item["text"] for item in supplement]
+                metas = [{"topic": item.get("topic", ""), "source": "supplement"} for item in supplement]
+                supplement_store = FAISS.from_texts(texts, embeddings, metadatas=metas)
+                vectorstore.merge_from(supplement_store)
+                print(f"   -> Supplement merged: {len(texts)} passages.")
+            except Exception as supp_err:
+                print(f"⚠️ Supplement merge skipped: {supp_err}")
             self.retriever = vectorstore.as_retriever(
                 search_type="similarity",
                 search_kwargs={"k": 8}
