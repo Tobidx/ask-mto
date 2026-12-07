@@ -2,12 +2,12 @@
   "summary": {
     "base_url": "https://mindful-spontaneity-production-f5117311.up.railway.app",
     "total": 24,
-    "passed": 22,
-    "pass_rate": 0.917,
+    "passed": 24,
+    "pass_rate": 1.0,
     "with_sources_rate": 1.0,
-    "latency_avg_s": 2.16,
-    "latency_p95_s": 3.05,
-    "latency_max_s": 3.71
+    "latency_avg_s": 2.32,
+    "latency_p95_s": 3.0,
+    "latency_max_s": 3.85
   },
   "results": [
     {
@@ -20,8 +20,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 3.05,
-      "answer_chars": 225
+      "latency_s": 1.9,
+      "answer_chars": 260
     },
     {
       "question": "What tests do I need to pass to get my G1 licence?",
@@ -35,8 +35,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 3.17,
-      "answer_chars": 546
+      "latency_s": 2.57,
+      "answer_chars": 528
     },
     {
       "question": "Who must be in the car with me when I drive with a G1 licence?",
@@ -51,8 +51,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.43,
-      "answer_chars": 490
+      "latency_s": 2.57,
+      "answer_chars": 441
     },
     {
       "question": "Can I drive at night with a G1 licence?",
@@ -66,8 +66,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.3,
-      "answer_chars": 346
+      "latency_s": 2.03,
+      "answer_chars": 262
     },
     {
       "question": "How much alcohol can a G1 driver have in their system?",
@@ -82,8 +82,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.48,
-      "answer_chars": 232
+      "latency_s": 1.81,
+      "answer_chars": 231
     },
     {
       "question": "Which highways can a G1 driver not drive on?",
@@ -95,7 +95,7 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.42,
+      "latency_s": 2.92,
       "answer_chars": 522
     },
     {
@@ -106,12 +106,13 @@
         "8 months"
       ],
       "matched": [
-        "12 months"
+        "12 months",
+        "8 months"
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.22,
-      "answer_chars": 340
+      "latency_s": 2.39,
+      "answer_chars": 431
     },
     {
       "question": "What licence class do I need to drive a car, van or small truck?",
@@ -123,8 +124,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.97,
-      "answer_chars": 246
+      "latency_s": 1.59,
+      "answer_chars": 203
     },
     {
       "question": "What licence class do I need for a motorcycle?",
@@ -136,8 +137,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.13,
-      "answer_chars": 385
+      "latency_s": 2.52,
+      "answer_chars": 572
     },
     {
       "question": "I just moved to Ontario. How long can I drive on my licence from another province?",
@@ -149,8 +150,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.25,
-      "answer_chars": 388
+      "latency_s": 2.1,
+      "answer_chars": 375
     },
     {
       "question": "What should I bring to my G1 knowledge test?",
@@ -167,7 +168,7 @@
       "passed": true,
       "sources": 3,
       "latency_s": 2.02,
-      "answer_chars": 338
+      "answer_chars": 309
     },
     {
       "question": "What is the speed limit in a city or town when it is not posted?",
@@ -180,8 +181,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.75,
-      "answer_chars": 230
+      "latency_s": 1.59,
+      "answer_chars": 224
     },
     {
       "question": "How much space should I leave between my car and a cyclist when passing?",
@@ -196,19 +197,21 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.97,
-      "answer_chars": 420
+      "latency_s": 2.13,
+      "answer_chars": 439
     },
     {
       "question": "What does a flashing red traffic light mean?",
       "expected_any_of": [
         "stop"
       ],
-      "matched": [],
-      "passed": false,
+      "matched": [
+        "stop"
+      ],
+      "passed": true,
       "sources": 3,
-      "latency_s": 1.55,
-      "answer_chars": 209
+      "latency_s": 1.57,
+      "answer_chars": 224
     },
     {
       "question": "What must I do when a school bus has its red lights flashing?",
@@ -222,8 +225,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.78,
-      "answer_chars": 308
+      "latency_s": 2.58,
+      "answer_chars": 603
     },
     {
       "question": "How long is the graduated licensing system supposed to take from G1 to full G?",
@@ -238,8 +241,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 3.71,
-      "answer_chars": 741
+      "latency_s": 3.85,
+      "answer_chars": 855
     },
     {
       "question": "Can a G2 driver have alcohol in their system?",
@@ -252,8 +255,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.78,
-      "answer_chars": 305
+      "latency_s": 2.47,
+      "answer_chars": 414
     },
     {
       "question": "What is the accompanying driver's blood alcohol limit when sitting with a G1 driver?",
@@ -268,8 +271,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.95,
-      "answer_chars": 386
+      "latency_s": 2.01,
+      "answer_chars": 349
     },
     {
       "question": "Do I need insurance to drive in Ontario?",
@@ -281,8 +284,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.91,
-      "answer_chars": 378
+      "latency_s": 2.18,
+      "answer_chars": 397
     },
     {
       "question": "What should I do if I am feeling too tired to drive?",
@@ -292,12 +295,14 @@
         "pull over"
       ],
       "matched": [
-        "rest"
+        "stop",
+        "rest",
+        "pull over"
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.97,
-      "answer_chars": 446
+      "latency_s": 3.01,
+      "answer_chars": 755
     },
     {
       "question": "What does a diamond-shaped sign mean?",
@@ -305,11 +310,13 @@
         "warning",
         "hazard"
       ],
-      "matched": [],
-      "passed": false,
+      "matched": [
+        "hazard"
+      ],
+      "passed": true,
       "sources": 3,
-      "latency_s": 1.26,
-      "answer_chars": 234
+      "latency_s": 2.15,
+      "answer_chars": 394
     },
     {
       "question": "When do I need to renew my driver's licence?",
@@ -323,8 +330,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.49,
-      "answer_chars": 316
+      "latency_s": 1.95,
+      "answer_chars": 388
     },
     {
       "question": "What happens if I fail the G1 knowledge test?",
@@ -335,12 +342,13 @@
         "try again"
       ],
       "matched": [
-        "retake"
+        "retake",
+        "take the test again"
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.72,
-      "answer_chars": 479
+      "latency_s": 2.7,
+      "answer_chars": 569
     },
     {
       "question": "How do I book a road test in Ontario?",
@@ -356,8 +364,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.5,
-      "answer_chars": 541
+      "latency_s": 3.0,
+      "answer_chars": 742
     }
   ]
 }
