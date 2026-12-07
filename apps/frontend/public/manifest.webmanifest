@@ -1,13 +1,23 @@
 {
-  "name": "Ask MTO — Ontario G1/G2 Licensing Assistant",
+  "name": "Ask MTO \u2014 Ontario G1/G2 Licensing Assistant",
   "short_name": "Ask MTO",
   "description": "Handbook-grounded answers about Ontario licensing, a G1 practice test, and road-sign photo help. EN/FR.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#eff6ff",
-  "theme_color": "#2563eb",
+  "background_color": "#F6F1E7",
+  "theme_color": "#00674C",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
