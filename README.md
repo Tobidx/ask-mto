@@ -50,14 +50,14 @@ Latest run (2026-12-06, against the production backend):
 | Metric | Result |
 |---|---|
 | Questions | 24 |
-| Passed | 22 (91.7%) |
+| Passed | 24 (100%) |
 | Answers with sources | 100% |
-| Latency, average | 2.16s |
-| Latency, p95 | 3.05s |
+| Latency, average | 2.32s |
+| Latency, p95 | 3.00s |
 
-The eval has already earned its keep. Its first run caught the app confidently answering that an accompanying driver's blood-alcohol limit is "zero" — wrong; the handbook says less than 0.05, and zero is the *G1 driver's* rule. Retrieval had not surfaced the right passage, so the model substituted a similar rule. Fixes: retrieval widened from k=5 to k=8 and an explicit no-rule-transfer grounding rule added to the prompt. The question now answers correctly.
+The eval has already earned its keep, twice. Its first run caught the app confidently answering that an accompanying driver's blood-alcohol limit is "zero" — wrong; the handbook says less than 0.05, and zero is the *G1 driver's* rule. Retrieval had not surfaced the right passage, so the model substituted a similar rule. Fixes: retrieval widened from k=5 to k=8 and an explicit no-rule-transfer grounding rule added to the prompt. The question now answers correctly.
 
-The 2 remaining failures are also retrieval misses, of a different kind: for "What does a flashing red traffic light mean?" and "What does a diamond-shaped sign mean?", the retrieved passages are unrelated (steering technique, following distance). The signs and signals content lives in images and tables in the handbook, so its OCR chunks are the weakest in the index and rank poorly. With grounding enforced, the model now declines instead of answering from its own knowledge — the safer failure for a licensing tool, and the reason the roadmap below leads with a data-side fix. This tension, hallucination vs. over-refusal, is the honest state of the system.
+Its second lesson was a data problem, not a model problem: "What does a flashing red traffic light mean?" and "What does a diamond-shaped sign mean?" failed because the signs and signals content lives in images and tables in the handbook, so its OCR chunks were the weakest in the index and ranked below unrelated passages. The fix is a curated supplement (`apps/backend/app/supplement.json`): clean, verified passages for signs, signals and pavement markings, embedded at startup and merged into the live index. Both questions now pass, and the suite sits at 24/24. Chat answers also stream token by token over SSE (`/ask/stream`) so the wait feels shorter than the raw latency suggests.
 
 Planned: RAGAS scoring (faithfulness, answer relevancy, context precision) as eval v2; a stub already exists at `apps/backend/app/eval_ragas.py`.
 
@@ -90,8 +90,9 @@ evals/           Regression eval: questions.json, run_evals.py, results.json
 
 ## Roadmap
 
-- RAGAS-based evaluation (v2) and retrieval improvements for the signs/signals chapters, whose OCR chunks are the weakest in the index
-- Streaming responses (SSE) to cut perceived latency
+- RAGAS-based evaluation (v2)
+- Road-sign photo questions (vision model + RAG)
+- French language toggle
 - Rebuild the vectorstore from a cleaner handbook extraction (the current OCR lost most apostrophes, e.g. "driver s licence")
 
 ## Disclaimer
