@@ -165,7 +165,7 @@ Start with the direct answer in 1-2 sentences. Use a "### Key rules" bullet list
                 input_variables=["history", "question"],
                 template="""
 Given the conversation below and a follow-up message from the user, rewrite the follow-up as ONE standalone question that captures everything the user is asking, so it can be answered on its own.
-If the user is challenging or correcting a previous answer (for example "I thought it was 15"), rewrite it as a question that asks to confirm the correct fact from the earlier topic (for example "Is the minimum age to get a G1 licence in Ontario 15 or 16?").
+If the user is challenging or correcting a previous answer (for example "I thought it was 15"), rewrite it as a question that asks to confirm the correct fact from the earlier topic, and keep the user's belief as a short second sentence (for example "Is the minimum age to get a G1 licence in Ontario 15 or 16? The user thought it was 15.").
 If the follow-up is already a complete standalone question, return it unchanged.
 
 Conversation:
