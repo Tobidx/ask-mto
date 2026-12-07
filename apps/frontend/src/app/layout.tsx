@@ -14,8 +14,18 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Ask MTO",
-  description: "Ontario Driver's Licensing Assistant - ask anything about G1 and G2 licensing, road tests and requirements.",
+  title: "Ask MTO — Ontario G1/G2 Licensing Assistant",
+  description:
+    "Ask anything about Ontario G1 and G2 licensing, road tests and requirements. Answers grounded in the Official MTO Driver's Handbook, with sources, a G1 practice test, road-sign photo help, and English/French support.",
+  keywords: ["G1 test", "Ontario driver's licence", "MTO handbook", "G2 road test", "DriveTest"],
+  openGraph: {
+    title: "Ask MTO — Ontario G1/G2 Licensing Assistant",
+    description:
+      "Handbook-grounded answers about Ontario licensing, plus a G1 practice test and road-sign photo help. EN/FR.",
+    url: "https://ask-mto.com",
+    siteName: "Ask MTO",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
