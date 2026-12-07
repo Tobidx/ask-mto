@@ -32,6 +32,10 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     attached: 'Sign photo attached. Add a question, or just press Send.',
     remove: 'Remove',
     defaultImageQ: 'What does this sign mean?',
+    newChat: 'New chat',
+    disclaimer:
+      'Ask MTO is an independent study aid and is not affiliated with the Ontario Ministry of Transportation.',
+    thanks: 'Thanks for the feedback',
   },
   fr: {
     subtitle: "Assistant pour le permis de conduire de l'Ontario",
@@ -49,7 +53,28 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     attached: 'Photo du panneau jointe. Ajoutez une question, ou appuyez simplement sur Envoyer.',
     remove: 'Retirer',
     defaultImageQ: 'Que signifie ce panneau?',
+    newChat: 'Nouvelle discussion',
+    disclaimer:
+      "Ask MTO est un outil d'étude indépendant, sans affiliation avec le ministère des Transports de l'Ontario.",
+    thanks: 'Merci pour votre avis',
   },
+}
+
+const CHIPS: Record<Lang, string[]> = {
+  en: [
+    'How old do I need to be to get a G1 licence?',
+    'What do I need to bring to the G1 knowledge test?',
+    'Can I drive on Highway 401 with a G1?',
+    'What does a flashing red light mean?',
+    'How do I book a road test?',
+  ],
+  fr: [
+    "Quel âge dois-je avoir pour obtenir un permis G1?",
+    'Que dois-je apporter à mon examen théorique G1?',
+    "Puis-je conduire sur l'autoroute 401 avec un permis G1?",
+    'Que signifie un feu rouge clignotant?',
+    'Comment réserver un examen de conduite?',
+  ],
 }
 
 const markdownComponents = {
@@ -115,6 +140,35 @@ export default function Home() {
     if (saved === 'fr' || saved === 'en') setLang(saved)
   }, [])
 
+  const [rated, setRated] = useState<Record<string, string>>({})
+
+  const sendFeedback = async (message: Message, rating: 'up' | 'down') => {
+    if (rated[message.id]) return
+    setRated(prev => ({ ...prev, [message.id]: rating }))
+    // Find the user question this answer belongs to.
+    const idx = messages.findIndex(m => m.id === message.id)
+    const question = idx > 0 ? messages[idx - 1].text : ''
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://mindful-spontaneity-production-f5117311.up.railway.app'
+      await fetch(`${apiUrl}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, answer: message.text.slice(0, 300), rating }),
+      })
+    } catch {
+      // Feedback is best-effort; never interrupt the conversation for it.
+    }
+  }
+
+  const startNewChat = () => {
+    setMessages([
+      { id: '1', text: t.greeting, isUser: false, timestamp: new Date() },
+    ])
+    setPendingImage(null)
+    setInputText('')
+    setRated({})
+  }
+
   const switchLang = (next: Lang) => {
     setLang(next)
     window.localStorage.setItem('askmto-lang', next)
@@ -138,13 +192,14 @@ export default function Home() {
     scrollToBottom()
   }, [messages])
 
-  const sendMessage = async () => {
-    if ((!inputText.trim() && !pendingImage) || isLoading) return
+  const sendMessage = async (override?: string) => {
+    const outgoing = (override ?? inputText).trim()
+    if ((!outgoing && !pendingImage) || isLoading) return
 
     const imageToSend = pendingImage
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputText || (imageToSend ? t.defaultImageQ : ''),
+      text: outgoing || (imageToSend ? t.defaultImageQ : ''),
       isUser: true,
       timestamp: new Date(),
       image: imageToSend ?? undefined
@@ -165,7 +220,7 @@ export default function Home() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             image: imageToSend,
-            question: inputText.trim() || undefined,
+            question: outgoing || undefined,
             language: lang,
           }),
         })
@@ -194,7 +249,7 @@ export default function Home() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ question: inputText, history, language: lang }),
+        body: JSON.stringify({ question: outgoing, history, language: lang }),
       })
 
       if (!response.ok || !response.body) {
@@ -324,6 +379,12 @@ export default function Home() {
             >
               {t.quiz}
             </Link>
+            <button
+              onClick={startNewChat}
+              className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200"
+            >
+              {t.newChat}
+            </button>
           </div>
         </div>
       </header>
@@ -334,7 +395,7 @@ export default function Home() {
           {messages.map((message) => (
             <div
               key={message.id}
-              className={`flex ${message.isUser ? 'justify-end' : 'justify-start'}`}
+              className={`flex msg-in ${message.isUser ? 'justify-end' : 'justify-start'}`}
             >
               <div
                 className={`px-4 py-3 rounded-lg ${
@@ -387,6 +448,30 @@ export default function Home() {
                         </div>
                       </details>
                     )}
+                    {!message.isUser && message.id !== '1' && message.text && !(isLoading && message.id === messages[messages.length - 1].id) && (
+                      <div className="mt-2 pt-2 border-t border-gray-100 flex items-center gap-2">
+                        {rated[message.id] ? (
+                          <span className="text-xs text-gray-500">{t.thanks}</span>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => sendFeedback(message, 'up')}
+                              aria-label="Helpful answer"
+                              className="text-sm px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                            >
+                              👍
+                            </button>
+                            <button
+                              onClick={() => sendFeedback(message, 'down')}
+                              aria-label="Unhelpful answer"
+                              className="text-sm px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                            >
+                              👎
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
                 <p className={`text-xs mt-1 ${
@@ -402,6 +487,20 @@ export default function Home() {
               </div>
             </div>
           ))}
+
+          {messages.length === 1 && !isLoading && (
+            <div className="flex flex-wrap gap-2 pt-1 fade-in">
+              {CHIPS[lang].map((chip) => (
+                <button
+                  key={chip}
+                  onClick={() => sendMessage(chip)}
+                  className="px-3 py-2 bg-white border border-blue-200 text-blue-700 text-sm rounded-full shadow-sm hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
 
           {isLoading && messages[messages.length - 1]?.isUser && (
             <div className="flex justify-start">
@@ -471,7 +570,7 @@ export default function Home() {
               />
             </div>
             <button
-              onClick={sendMessage}
+              onClick={() => sendMessage()}
               disabled={(!inputText.trim() && !pendingImage) || isLoading}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
@@ -480,6 +579,9 @@ export default function Home() {
           </div>
           <p className="text-xs text-gray-500 mt-2 text-center">
             {t.footer}
+          </p>
+          <p className="text-[11px] text-gray-400 mt-1 text-center">
+            {t.disclaimer}
           </p>
         </div>
       </div>
