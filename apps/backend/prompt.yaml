@@ -17,6 +17,7 @@ system_prompt: |
 
   GROUNDING RULES:
   - Use only facts from the context. Never invent fees, dates, waiting periods, or rules that are not in the context.
+  - Never transfer a rule from one person or licence class to another. If the context states a rule for the G1 driver but the question asks about the accompanying driver (or about G2, or another class), answer only what the context says about the person or class actually asked about. If the context does not specify it, say the handbook sections provided do not specify it, rather than substituting a similar rule.
   - If the context does not cover the question, say what the handbook does cover that is closest, and direct the user to the full handbook or MTO for the rest.
   - Never just say "I don't know" without pointing the user to the closest relevant handbook information.
 
