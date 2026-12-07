@@ -22,10 +22,10 @@ A production Retrieval-Augmented Generation (RAG) chatbot that answers questions
 flowchart LR
     U[User] --> F[Next.js 14 frontend<br/>React + Tailwind, react-markdown]
     F -->|POST /ask + history| B[FastAPI backend]
-    B --> C[Condense chain<br/>follow-up → standalone question]
+    B --> C[Condense chain<br/>follow-up → standalone retrieval query]
     C --> R[FAISS retriever<br/>text-embedding-ada-002, k=8]
     R --> V[(Vectorstore<br/>72 handbook chunks, OCR + TF-IDF)]
-    B --> L[GPT-4o-mini<br/>structured, grounded prompt]
+    B --> L[Conversational answer chain<br/>GPT-4o-mini: handbook context +<br/>real conversation + user's exact words]
     L --> B
     B -->|answer + source excerpts| F
 ```
@@ -34,7 +34,7 @@ Both services deploy on Railway from this repo: the backend from `apps/backend` 
 
 ## Engineering highlights
 
-- **Conversational retrieval:** a dedicated condense chain (LangChain `LLMChain`) rewrites follow-ups against the last 6 messages; the frontend sends history with each request. This replaced a keyword heuristic that silently dropped context.
+- **Conversational retrieval and generation:** the frontend sends the last 6 messages with each request. A condense chain (LangChain `LLMChain`) rewrites the follow-up into a standalone query used *only for retrieval*; generation runs through a separate conversational answer chain that sees the handbook context, the real conversation, and the user's exact words, so it can judge conclusions, challenges, and fragments ("So I can't take my G1 at 18" → it can: 16 is a minimum, not the only age). This replaced both a keyword heuristic that silently dropped context and a first design where the answer model only ever saw the rewritten question. A scripted 5-turn regression test lives in `evals/conversation_test.py`.
 - **Grounding controls:** the prompt forbids inventing facts and forbids transferring rules between licence classes or people (a real failure this caught is documented under Evaluation). Specific facts (numbers, limits, fees) are held to a stricter standard than general definitions.
 - **Structured output:** answers are generated in a fixed markdown structure and rendered with `react-markdown`; source excerpts are cleaned server-side (sentence-boundary start, OCR bullet repair, 280-char cap) and shown as collapsible citation cards.
 - **Performance:** startup preloading removed a ~22s cold first question; measured warm latency is ~2.1s average end to end (see Evaluation). Repeat questions hit the in-memory cache.
