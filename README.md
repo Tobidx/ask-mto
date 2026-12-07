@@ -15,6 +15,7 @@ A production Retrieval-Augmented Generation (RAG) chatbot that answers questions
 - Every answer is grounded in retrieved handbook passages and returns up to 3 cleaned source excerpts the user can expand and read
 - Answers follow a consistent structure: direct answer first, then **Key rules**, **Steps**, and **Watch out** sections only when they apply
 - Conversational: follow-ups and challenges ("I thought it was 15") are rewritten into standalone questions using the chat history before retrieval, so context is never lost
+- **G1 Practice Test mode** ([/quiz](https://ask-mto.com/quiz)): generates a scored multiple-choice test from handbook passages across 10 topics, with per-question explanations and sources. Answers are held server-side until submission
 
 ## Architecture
 
@@ -91,7 +92,6 @@ evals/           Regression eval: questions.json, run_evals.py, results.json
 
 - RAGAS-based evaluation (v2) and retrieval improvements for the signs/signals chapters, whose OCR chunks are the weakest in the index
 - Streaming responses (SSE) to cut perceived latency
-- G1 practice-test mode generated from the handbook
 - Rebuild the vectorstore from a cleaner handbook extraction (the current OCR lost most apostrophes, e.g. "driver s licence")
 
 ## Disclaimer
