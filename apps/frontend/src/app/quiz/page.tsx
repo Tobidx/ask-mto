@@ -158,13 +158,13 @@ export default function QuizPage() {
   const allAnswered = answers.length > 0 && answers.every((a) => a >= 0)
 
   return (
-    <div className="min-h-screen bg-[#F6F1E7] flex flex-col">
-      <header className="sticky top-0 z-20 bg-[#F6F1E7]/95 backdrop-blur-sm">
+    <div className="min-h-screen bg-[#EFE7D2] flex flex-col">
+      <header className="sticky top-0 z-20 bg-[#EFE7D2]/95 backdrop-blur-sm">
         <div className="max-w-4xl mx-auto px-2.5 sm:px-4 pt-2.5 sm:pt-3">
-          <div className="sign-panel bg-[#00674C] shadow-lg shadow-[#00674C]/25">
+          <div className="sign-panel bg-[#00563E] shadow-lg shadow-[#00563E]/25">
             <div className="sign-inner px-3.5 sm:px-5 py-3 flex items-center gap-3">
               <div className="w-11 h-11 rounded-[10px] shrink-0 bg-white flex flex-col items-center justify-center shadow-md">
-                <span className="font-display font-black leading-none text-xl text-[#00674C]">M</span>
+                <span className="font-display font-black leading-none text-xl text-[#00563E]">M</span>
                 <span className="block w-4 h-[3px] mt-1 rounded-full bg-[#FFB81C]" />
               </div>
               <div className="min-w-0 flex-1">
@@ -183,7 +183,7 @@ export default function QuizPage() {
 
       <main className="flex-1 max-w-4xl mx-auto w-full px-3 sm:px-4 py-5 sm:py-6">
         {stage === 'idle' && (
-          <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#E3DAC4] p-6 sm:p-8 text-center rise-in">
+          <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#D8CBA6] p-6 sm:p-8 text-center rise-in">
             <h2 className="text-lg font-semibold text-gray-900 mb-2">Test your G1 knowledge</h2>
             <p className="text-sm text-gray-600 mb-6">
               Every question is generated from the Official MTO Driver&apos;s Handbook and comes with
@@ -202,8 +202,8 @@ export default function QuizPage() {
                   onClick={() => setCount(n)}
                   className={`px-4 py-2 rounded-lg text-sm font-display font-bold ${
                     count === n
-                      ? 'bg-[#00674C] text-white'
-                      : 'bg-[#EFE9D8] text-[#1D1F22]/70 hover:bg-[#E7F2ED]'
+                      ? 'bg-[#00563E] text-white'
+                      : 'bg-[#E9DFC6] text-[#1D1F22]/70 hover:bg-[#DCEAE0]'
                   }`}
                 >
                   {n} questions
@@ -212,7 +212,7 @@ export default function QuizPage() {
             </div>
             <button
               onClick={() => startQuiz()}
-              className="px-6 py-3 bg-[#00674C] text-white rounded-lg shadow-md shadow-[#00674C]/25 hover:bg-[#004F3A] font-display font-extrabold uppercase tracking-wide"
+              className="px-6 py-3 bg-[#00563E] text-white rounded-lg shadow-md shadow-[#00563E]/25 hover:bg-[#003D2B] font-display font-extrabold uppercase tracking-wide"
             >
               Start practice test
             </button>
@@ -220,7 +220,7 @@ export default function QuizPage() {
         )}
 
         {stage === 'loading' && (
-          <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#E3DAC4] p-6 sm:p-8 text-center">
+          <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#D8CBA6] p-6 sm:p-8 text-center">
             <div className="flex items-center justify-center space-x-1 mb-3">
               <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
               <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
@@ -233,11 +233,11 @@ export default function QuizPage() {
         )}
 
         {stage === 'error' && (
-          <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#E3DAC4] p-6 sm:p-8 text-center">
+          <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#D8CBA6] p-6 sm:p-8 text-center">
             <p className="text-sm text-red-600 mb-4">{errorMsg}</p>
             <button
               onClick={() => setStage('idle')}
-              className="px-6 py-3 bg-[#00674C] text-white rounded-lg shadow-md shadow-[#00674C]/25 hover:bg-[#004F3A] font-display font-extrabold uppercase tracking-wide"
+              className="px-6 py-3 bg-[#00563E] text-white rounded-lg shadow-md shadow-[#00563E]/25 hover:bg-[#003D2B] font-display font-extrabold uppercase tracking-wide"
             >
               Try again
             </button>
@@ -246,22 +246,22 @@ export default function QuizPage() {
 
         {stage === 'taking' && (
           <div className="space-y-4">
-            <div className="bg-white rounded-3xl shadow-md shadow-slate-900/5 border border-[#E3DAC4] px-5 py-3.5 rise-in">
+            <div className="bg-white rounded-3xl shadow-md shadow-slate-900/5 border border-[#D8CBA6] px-5 py-3.5 rise-in">
               <div className="flex items-center justify-between text-sm text-gray-600 mb-2">
                 <span>
                   {answers.filter((a) => a >= 0).length} of {questions.length} answered
                 </span>
                 <span>{Math.round((answers.filter((a) => a >= 0).length / questions.length) * 100)}%</span>
               </div>
-              <div className="h-2 bg-[#E9E2D0] rounded-full overflow-hidden">
+              <div className="h-2 bg-[#DED2B2] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#00674C] rounded-full transition-all duration-300"
+                  className="h-full bg-[#00563E] rounded-full transition-all duration-300"
                   style={{ width: `${(answers.filter((a) => a >= 0).length / questions.length) * 100}%` }}
                 />
               </div>
             </div>
             {questions.map((q, qi) => (
-              <div key={qi} className="bg-white rounded-3xl shadow-md shadow-slate-900/5 border border-[#E3DAC4] p-5 rise-in">
+              <div key={qi} className="bg-white rounded-3xl shadow-md shadow-slate-900/5 border border-[#D8CBA6] p-5 rise-in">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
                   {q.topic}
                 </p>
@@ -274,8 +274,8 @@ export default function QuizPage() {
                       key={oi}
                       className={`flex items-center gap-3 px-3.5 py-3 rounded-2xl border-2 cursor-pointer text-sm transition-all ${
                         answers[qi] === oi
-                          ? 'border-[#00674C] bg-[#EAF3EF] text-gray-900 shadow-sm'
-                          : 'border-[#E3DAC4] text-gray-700 hover:border-[#00674C]/50 hover:bg-[#FBF8F0]'
+                          ? 'border-[#00563E] bg-[#E0EBE1] text-gray-900 shadow-sm'
+                          : 'border-[#D8CBA6] text-gray-700 hover:border-[#00563E]/50 hover:bg-[#F7F1DF]'
                       }`}
                     >
                       <input
@@ -292,8 +292,8 @@ export default function QuizPage() {
                       <span
                         className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                           answers[qi] === oi
-                            ? 'bg-[#00674C] text-white'
-                            : 'bg-[#EFE9D8] text-[#1D1F22]/60'
+                            ? 'bg-[#00563E] text-white'
+                            : 'bg-[#E9DFC6] text-[#1D1F22]/60'
                         }`}
                       >
                         {'ABCD'[oi]}
@@ -307,7 +307,7 @@ export default function QuizPage() {
             <button
               onClick={submitQuiz}
               disabled={!allAnswered}
-              className="w-full px-6 py-3.5 bg-[#00674C] text-white rounded-lg shadow-md shadow-[#00674C]/25 hover:bg-[#004F3A] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none font-display font-extrabold uppercase tracking-wide"
+              className="w-full px-6 py-3.5 bg-[#00563E] text-white rounded-lg shadow-md shadow-[#00563E]/25 hover:bg-[#003D2B] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none font-display font-extrabold uppercase tracking-wide"
             >
               {allAnswered ? 'Submit answers' : 'Answer every question to submit'}
             </button>
@@ -316,7 +316,7 @@ export default function QuizPage() {
 
         {stage === 'scored' && (
           <div className="space-y-4">
-            <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#E3DAC4] p-6 sm:p-8 text-center">
+            <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#D8CBA6] p-6 sm:p-8 text-center">
               <p className="text-sm text-gray-500 mb-1">Your score</p>
               <p className="text-4xl font-bold text-gray-900">
                 {score} / {results.length}
@@ -330,7 +330,7 @@ export default function QuizPage() {
               </p>
               <button
                 onClick={() => setStage('idle')}
-                className="mt-4 px-6 py-3 bg-[#00674C] text-white rounded-lg shadow-md shadow-[#00674C]/25 hover:bg-[#004F3A] font-display font-extrabold uppercase tracking-wide"
+                className="mt-4 px-6 py-3 bg-[#00563E] text-white rounded-lg shadow-md shadow-[#00563E]/25 hover:bg-[#003D2B] font-display font-extrabold uppercase tracking-wide"
               >
                 Take another test
               </button>
@@ -347,7 +347,7 @@ export default function QuizPage() {
                 .filter(([, s]) => s.correct < s.total)
                 .map(([name]) => name)
               return (
-                <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#E3DAC4] p-6 rise-in">
+                <div className="bg-white rounded-3xl shadow-xl shadow-slate-900/5 border border-[#D8CBA6] p-6 rise-in">
                   <h3 className="text-sm font-semibold text-gray-900 mb-3">How you did, by topic</h3>
                   <div className="space-y-2 mb-4">
                     {Object.entries(stats).map(([name, s]) => (
@@ -395,7 +395,7 @@ export default function QuizPage() {
               )
             })()}
             {results.map((r, ri) => (
-              <div key={ri} className="bg-white rounded-3xl shadow-md shadow-slate-900/5 border border-[#E3DAC4] p-5">
+              <div key={ri} className="bg-white rounded-3xl shadow-md shadow-slate-900/5 border border-[#D8CBA6] p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
                   {r.topic}
                 </p>
