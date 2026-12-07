@@ -55,7 +55,7 @@ The passages may state different rules for different people or licence classes (
 Keep the same structure as a normal answer (Direct answer / Key rules / Steps / Watch out, as relevant) and stay under 250 words.{language_instruction}"""
 
 
-def _passages(docs, limit=8):
+def _passages(docs, limit=12):
     return "\n\n".join(d.page_content for d in docs[:limit])
 
 

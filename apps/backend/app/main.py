@@ -703,20 +703,36 @@ async def ask_question(query: Question):
         answer = rag.fallback_chain.predict(question=fallback_question).strip()
 
     # 3b) Verifier agent: check the answer against the retrieved passages.
-    # If a claim is unsupported, regenerate once with the claims named,
-    # then verify the new answer. Fails open: a verifier error never
-    # blocks the answer.
+    # If a claim is unsupported, run a second retrieval pass aimed at the
+    # flagged claims (the first pass may simply have missed the passage),
+    # regenerate once against everything found, then verify again.
+    # Fails open: a verifier error never blocks the answer.
     verdict = verify_answer(rag.direct_llm, query.question, answer, docs)
     verified = verdict.get("supported")
     if verified is False:
-        print(f"🔎 Verifier flagged unsupported claims: {verdict.get('unsupported_claims')}")
+        claims = verdict.get("unsupported_claims", [])
+        print(f"🔎 Verifier flagged unsupported claims: {claims}")
+        extra_docs = []
+        try:
+            extra_docs = rag.retriever.invoke(f"{query.question} {' '.join(claims)}")
+        except Exception:
+            try:
+                extra_docs = rag.retriever.get_relevant_documents(
+                    f"{query.question} {' '.join(claims)}")
+            except Exception:
+                extra_docs = []
+        seen = set()
+        merged_docs = []
+        for d in list(extra_docs) + list(docs):
+            if d.page_content not in seen:
+                seen.add(d.page_content)
+                merged_docs.append(d)
         corrected = regenerate_answer(
-            rag.direct_llm, query.question, docs,
-            verdict.get("unsupported_claims", []),
+            rag.direct_llm, query.question, merged_docs, claims,
             history_text=history_text, language=query.language)
         if corrected:
             answer = corrected
-            verdict = verify_answer(rag.direct_llm, query.question, answer, docs)
+            verdict = verify_answer(rag.direct_llm, query.question, answer, merged_docs)
             verified = verdict.get("supported")
     print(f"🔎 Verifier verdict: supported={verified}")
 
