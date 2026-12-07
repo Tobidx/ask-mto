@@ -1043,10 +1043,17 @@ async def agent_route(req: AgentRequest):
             r"\b(show|picture|image|photo|pic|drawing|look like|looks like)\b",
             low_q)
         if wants_picture:
-            texts = [req.question] + [
-                m.get("text", "") for m in reversed(req.history or [])]
+            # Search the learner's own words first (most recent first):
+            # the topic they asked about defines what they want to see.
+            # Assistant texts are the fallback, since an answer can
+            # mention several signs while discussing one question.
+            history = req.history or []
+            user_texts = [m.get("text", "") for m in reversed(history)
+                          if m.get("role") == "user"]
+            other_texts = [m.get("text", "") for m in reversed(history)
+                           if m.get("role") != "user"]
             sign = None
-            for t in texts:
+            for t in [req.question] + user_texts + other_texts:
                 sign = find_sign(t)
                 if sign:
                     break
