@@ -92,6 +92,7 @@ class RAGComponents:
         self.quiz_chain = None
         self.retriever = None
         self.stream_llm = None
+        self.direct_llm = None
         self.qa_prompt = None
         self.answer_prompt = None
 
@@ -243,6 +244,9 @@ Your answer:"""
                 model="gpt-4o-mini", temperature=0, streaming=True,
                 openai_api_key=OPENAI_API_KEY,
             )
+            self.direct_llm = ChatOpenAI(
+                model="gpt-4o-mini", temperature=0, openai_api_key=OPENAI_API_KEY,
+            )
             print("   -> Conversational answer chain built.")
 
             # 6. Build quiz generation chain (G1 practice test)
@@ -297,6 +301,16 @@ JSON:"""
 class Question(BaseModel):
     question: str
     history: List[Dict[str, str]] = []
+    language: str = "en"
+
+
+# Appended to generation prompts when the user picks French: the whole
+# answer, including the markdown section headings, comes back in French.
+FR_INSTRUCTION = (
+    "\n\nIMPORTANT: Rédige ta réponse entièrement en français, en gardant la même "
+    "structure. Traduis les titres de section ainsi: '### Règles clés', '### Étapes', "
+    "'### Attention'. Reste fidèle au contenu du manuel; n'ajoute aucune règle."
+)
 
 # Simple conversation context storage (in production, use a proper session store)
 conversation_context = {
@@ -331,6 +345,7 @@ QUIZ_TOPICS = [
 class ImageQuestion(BaseModel):
     image: str  # data URL (data:image/jpeg;base64,...) or bare base64
     question: Optional[str] = None
+    language: str = "en"
 
 
 @app.post("/ask-image")
@@ -398,9 +413,15 @@ async def ask_image(req: ImageQuestion):
     context_text = "\n\n".join(d.page_content for d in docs)
     composed = (
         f"The user uploaded a photo of a road sign. Vision description: {description}\n"
-        f"User's question: {user_q or 'What does this sign mean, and what must a driver do?'}"
+        f"User's question: {user_q or 'What does this sign mean, and what must a driver do?'}\n"
+        "(This is a brand-new question about the photo. The user is not correcting or "
+        "challenging anything, so do not open with a correction; just answer.)"
     )
-    answer = rag.answer_chain.predict(context=context_text, history="", question=composed).strip()
+    if req.language == "fr":
+        prompt_text = rag.answer_prompt.format(context=context_text, history="", question=composed)
+        answer = rag.direct_llm.invoke(prompt_text + FR_INSTRUCTION).content.strip()
+    else:
+        answer = rag.answer_chain.predict(context=context_text, history="", question=composed).strip()
     return {
         "answer": answer,
         "sources": [clean_excerpt(d.page_content) for d in docs[:3]],
@@ -557,14 +578,28 @@ async def ask_question(query: Question):
         if conversation_context["last_question"] and conversation_context["last_answer"]:
             enhanced_question = f"Previous question: {conversation_context['last_question']}\\nPrevious answer: {conversation_context['last_answer']}\\nFollow-up question: {query.question}"
 
-    # Cache lookup for standalone questions (follow-ups depend on context)
+    # Cache lookup for standalone questions (follow-ups depend on context).
+    # The cache holds English answers only, so French requests skip it.
     is_followup = bool(query.history) or enhanced_question != query.question
     cache_key = query.question.strip().lower()
-    if not is_followup and cache_key in _answer_cache:
+    if not is_followup and query.language != "fr" and cache_key in _answer_cache:
         return _answer_cache[cache_key]
 
     # 2) Retrieve + generate
-    if query.history:
+    if query.language == "fr":
+        try:
+            docs = rag.retriever.invoke(enhanced_question)
+        except Exception:
+            docs = rag.retriever.get_relevant_documents(enhanced_question)
+        context_text = "\n\n".join(d.page_content for d in docs)
+        if query.history:
+            prompt_text = rag.answer_prompt.format(
+                context=context_text, history=history_text, question=query.question
+            )
+        else:
+            prompt_text = rag.qa_prompt.format(context=context_text, question=enhanced_question)
+        answer = rag.direct_llm.invoke(prompt_text + FR_INSTRUCTION).content.strip()
+    elif query.history:
         try:
             docs = rag.retriever.invoke(enhanced_question)
         except Exception:
@@ -615,7 +650,7 @@ async def ask_question(query: Question):
         "answer": answer,
         "sources": [clean_excerpt(d.page_content) for d in docs[:3]]
     }
-    if not is_followup:
+    if not is_followup and query.language != "fr":
         _answer_cache[cache_key] = payload
     return payload
 
@@ -649,7 +684,7 @@ async def ask_question_stream(query: Question):
 
     is_followup = bool(query.history)
     cache_key = question.lower()
-    if not is_followup and cache_key in _answer_cache:
+    if not is_followup and query.language != "fr" and cache_key in _answer_cache:
         cached = _answer_cache[cache_key]
 
         def cached_events():
@@ -674,6 +709,8 @@ async def ask_question_stream(query: Question):
         )
     else:
         prompt_text = rag.qa_prompt.format(context=context_text, question=enhanced_question)
+    if query.language == "fr":
+        prompt_text += FR_INSTRUCTION
 
     def events():
         full = ""
@@ -687,7 +724,7 @@ async def ask_question_stream(query: Question):
             print(f"⚠️ Streaming generation failed: {e}")
             yield f"data: {json.dumps({'type': 'error', 'message': 'Generation failed'})}\n\n"
             return
-        if not is_followup and full:
+        if not is_followup and query.language != "fr" and full:
             _answer_cache[cache_key] = {"answer": full, "sources": sources}
         yield f"data: {json.dumps({'type': 'done', 'sources': sources})}\n\n"
 
