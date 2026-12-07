@@ -46,6 +46,22 @@ export default function QuizPage() {
     } catch {
       // storage unavailable; scores simply will not persist
     }
+    // Router agent handoff: chat sends quiz and readiness requests here
+    // as /quiz?autostart=1&count=10&topics=Sharing the road
+    try {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('autostart') === '1') {
+        const c = Number(params.get('count'))
+        const t = params.get('topics')
+        startQuiz(
+          t ? t.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
+          Number.isFinite(c) && c > 0 ? c : undefined
+        )
+      }
+    } catch {
+      // URL params are an enhancement; the manual controls still work
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const rememberScore = (s: number, total: number) => {
