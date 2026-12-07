@@ -543,6 +543,25 @@ async def create_quiz(req: QuizRequest):
             seen.add(key)
             unique_items.append(it)
     items = unique_items
+    # Top up: failed generations and dedupe can leave a long quiz short.
+    # Regenerate the deficit (topics reshuffled) for up to 3 extra rounds.
+    attempts = 0
+    while len(items) < count and attempts < 3:
+        attempts += 1
+        deficit = count - len(items)
+        extra_topics = []
+        while len(extra_topics) < deficit:
+            pool = topic_pool[:]
+            random.shuffle(pool)
+            extra_topics.extend(pool)
+        extra_topics = extra_topics[:deficit]
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            more = [it for it in pool.map(build_one, extra_topics) if it is not None]
+        for it in more:
+            key = re.sub(r"\W+", " ", it["question"].lower()).strip()
+            if key not in seen:
+                seen.add(key)
+                items.append(it)
     if len(items) == 0:
         raise HTTPException(status_code=503, detail="Could not generate a quiz right now. Please try again.")
     quiz_id = str(uuid.uuid4())
@@ -609,6 +628,8 @@ def clean_excerpt(text: str, limit: int = 280) -> str:
 @app.post("/ask")
 @track_request("/ask", "POST")
 async def ask_question(query: Question):
+    if not query.question or not query.question.strip():
+        raise HTTPException(status_code=400, detail="Question must not be empty.")
     start_time = time.time()
     rag = RAGComponents.get_instance()
 
@@ -718,6 +739,8 @@ async def ask_question_stream(query: Question):
     generated, then one {"type": "done", "sources": [...]} event.
     Same retrieval, prompts and grounding as /ask; only delivery differs.
     """
+    if not query.question or not query.question.strip():
+        raise HTTPException(status_code=400, detail="Question must not be empty.")
     rag = RAGComponents.get_instance()
     question = query.question.strip()
     if not question:
@@ -853,6 +876,8 @@ async def clear_context():
 @track_request("/ask-enhanced", "POST")
 async def ask_question_enhanced(query: Question):
     """Enhanced ask endpoint with Semantic Kernel orchestration"""
+    if not query.question or not query.question.strip():
+        raise HTTPException(status_code=400, detail="Question must not be empty.")
     start_time = time.time()
     rag = RAGComponents.get_instance()
 
