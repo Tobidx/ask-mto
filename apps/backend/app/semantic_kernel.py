@@ -30,8 +30,8 @@ class MTOSemanticKernel:
             # Add OpenAI chat completion service
             self.kernel.add_service(
                 OpenAIChatCompletion(
-                    service_id="gpt-3.5-turbo",
-                    ai_model_id="gpt-3.5-turbo",
+                    service_id="gpt-4o-mini",
+                    ai_model_id="gpt-4o-mini",
                     api_key=OPENAI_API_KEY
                 )
             )
@@ -124,7 +124,7 @@ class MTOSemanticKernel:
         """Analyze a question using Semantic Kernel"""
         try:
             # Use the chat completion service directly
-            chat_service = self.kernel.get_service("gpt-3.5-turbo")
+            chat_service = self.kernel.get_service("gpt-4o-mini")
             prompt = self.analyze_prompt.replace("{{$question}}", question)
             
             # Simple synchronous call for now
