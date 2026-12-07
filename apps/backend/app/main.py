@@ -1042,6 +1042,11 @@ async def agent_route(req: AgentRequest):
         wants_picture = re.search(
             r"\b(show|picture|image|photo|pic|drawing|look like|looks like)\b",
             low_q)
+        if not wants_picture and "sign" in low_q \
+                and len(low_q.split()) <= 9 and find_sign(req.question):
+            # Short sign questions ("what of no turn on left sign")
+            # are asking to see the sign even without picture words.
+            wants_picture = True
         if wants_picture:
             # Search the learner's own words first (most recent first):
             # the topic they asked about defines what they want to see.

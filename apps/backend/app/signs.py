@@ -92,6 +92,18 @@ SIGNS = [
 
 SIGN_TOPIC = "Traffic signals and signs"
 
+SIGNS += [
+    {"key": "no_left_turn", "name": "No left turn sign",
+     "meaning": "You must not turn left at this intersection",
+     "fact": "This sign means left turns are not allowed at the intersection where it is posted; continue straight or turn right instead if permitted."},
+    {"key": "no_right_turn", "name": "No right turn sign",
+     "meaning": "You must not turn right at this intersection",
+     "fact": "This sign means right turns are not allowed at the intersection where it is posted, including turning right on a red light."},
+    {"key": "no_u_turn", "name": "No U-turn sign",
+     "meaning": "U-turns are not allowed",
+     "fact": "This sign means you must not make a U-turn where it is posted."},
+]
+
 # Extra display-only entry: a traffic light is not a quiz-bank sign,
 # but learners ask to see one in chat ("show me a red light").
 SIGNS.append({
@@ -130,6 +142,10 @@ SIGN_KEYWORDS = {
     "traffic_light": ["traffic light", "red light", "green light",
                       "yellow light", "traffic signal", "stoplight",
                       "signal light"],
+    "no_left_turn": ["no left turn", "no turn on left", "no left turn sign"],
+    "no_right_turn": ["no right turn", "no turn on right",
+                      "no right turn sign"],
+    "no_u_turn": ["no u turn", "u turn sign", "no u turn sign"],
 }
 
 
