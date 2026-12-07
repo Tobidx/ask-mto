@@ -64,14 +64,20 @@ export default function QuizPage() {
     }
   }
 
-  const startQuiz = async () => {
+  const [shared, setShared] = useState(false)
+
+  const startQuiz = async (topicsOverride?: string[], countOverride?: number) => {
     setStage('loading')
     setErrorMsg('')
+    setShared(false)
     try {
       const res = await fetch(`${API_URL}/quiz`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ count }),
+        body: JSON.stringify({
+          count: countOverride ?? count,
+          ...(topicsOverride ? { topics: topicsOverride } : {}),
+        }),
       })
       if (!res.ok) throw new Error('quiz failed')
       const data = await res.json()
@@ -103,6 +109,50 @@ export default function QuizPage() {
       setErrorMsg('Could not score your test. Please start a new one.')
       setStage('error')
     }
+  }
+
+  const shareResult = async () => {
+    const text = `I scored ${score}/${results.length} on the Ask MTO G1 practice test. Try it yourself:`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Ask MTO', text, url: 'https://ask-mto.com/quiz' })
+      } else {
+        await navigator.clipboard.writeText(`${text} https://ask-mto.com/quiz`)
+        setShared(true)
+      }
+    } catch {
+      // user dismissed the share sheet; nothing to do
+    }
+  }
+
+  const downloadCard = () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = 630
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const grad = ctx.createLinearGradient(0, 0, 1200, 630)
+    grad.addColorStop(0, '#2563eb')
+    grad.addColorStop(1, '#4338ca')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 1200, 630)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = 'bold 44px system-ui, sans-serif'
+    ctx.fillText('Ask MTO', 80, 110)
+    ctx.font = '30px system-ui, sans-serif'
+    ctx.fillText('G1 Practice Test', 80, 160)
+    ctx.font = 'bold 190px system-ui, sans-serif'
+    ctx.fillText(`${score}/${results.length}`, 80, 380)
+    ctx.font = '34px system-ui, sans-serif'
+    const pct = results.length ? Math.round((score / results.length) * 100) : 0
+    ctx.fillText(`${pct}% — ${pct === 100 ? 'Perfect score' : pct >= 80 ? 'Test-ready' : 'Getting there'}`, 80, 450)
+    ctx.font = '28px system-ui, sans-serif'
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'
+    ctx.fillText('ask-mto.com/quiz', 80, 560)
+    const a = document.createElement('a')
+    a.download = 'ask-mto-score.png'
+    a.href = canvas.toDataURL('image/png')
+    a.click()
   }
 
   const allAnswered = answers.length > 0 && answers.every((a) => a >= 0)
@@ -156,7 +206,7 @@ export default function QuizPage() {
               ))}
             </div>
             <button
-              onClick={startQuiz}
+              onClick={() => startQuiz()}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
             >
               Start practice test
@@ -271,6 +321,65 @@ export default function QuizPage() {
                 Take another test
               </button>
             </div>
+
+            {(() => {
+              const stats: Record<string, { correct: number; total: number }> = {}
+              for (const r of results) {
+                stats[r.topic] = stats[r.topic] || { correct: 0, total: 0 }
+                stats[r.topic].total += 1
+                if (r.correct) stats[r.topic].correct += 1
+              }
+              const weak = Object.entries(stats)
+                .filter(([, s]) => s.correct < s.total)
+                .map(([name]) => name)
+              return (
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 rise-in">
+                  <h3 className="text-sm font-semibold text-gray-900 mb-3">How you did, by topic</h3>
+                  <div className="space-y-2 mb-4">
+                    {Object.entries(stats).map(([name, s]) => (
+                      <div key={name} className="flex items-center gap-3">
+                        <span className="text-sm text-gray-700 w-48 truncate">{name}</span>
+                        <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${s.correct === s.total ? 'bg-green-500' : 'bg-amber-500'}`}
+                            style={{ width: `${(s.correct / s.total) * 100}%` }}
+                          />
+                        </div>
+                        <span className="text-sm text-gray-600 w-10 text-right">
+                          {s.correct}/{s.total}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {weak.length > 0 ? (
+                    <button
+                      onClick={() => startQuiz(weak, 10)}
+                      className="w-full px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                    >
+                      Drill my weak topics ({weak.join(', ')}) — 10 questions
+                    </button>
+                  ) : (
+                    <p className="text-sm text-green-700 font-medium">
+                      No weak spots in this test. Every topic was perfect.
+                    </p>
+                  )}
+                  <div className="flex gap-2 mt-3">
+                    <button
+                      onClick={shareResult}
+                      className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 font-medium text-sm"
+                    >
+                      {shared ? 'Copied to clipboard' : 'Share my result'}
+                    </button>
+                    <button
+                      onClick={downloadCard}
+                      className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 font-medium text-sm"
+                    >
+                      Download score card
+                    </button>
+                  </div>
+                </div>
+              )
+            })()}
             {results.map((r, ri) => (
               <div key={ri} className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
