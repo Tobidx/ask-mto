@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import ReactMarkdown from 'react-markdown'
 import Link from 'next/link'
+import SignImage from '../components/SignImage'
 
 interface PlanDay {
   day: number
@@ -21,6 +22,7 @@ interface Message {
   sources?: string[]
   image?: string
   plan?: PlanDay[]
+  sign?: string | null
 }
 
 function getLearnerId(): string {
@@ -395,12 +397,20 @@ export default function Home() {
       // request, the /agent router classifies it; quiz and readiness
       // divert to the practice test page with the router's slots.
       // Plain questions skip this and keep the streaming flow below.
-      if (/\b(quiz|practice|mock|drill|test me|am i ready|ready to book|readiness|study plan|study schedule|learning plan|plan my study|plan my test prep)\b/i.test(outgoing)) {
+      if (/\b(quiz|practice|mock|drill|test me|am i ready|ready to book|readiness|study plan|study schedule|learning plan|plan my study|plan my test prep|show|picture|photo|look like|looks like)\b/i.test(outgoing)) {
         try {
           const rres = await fetch(`${apiUrl}/agent`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question: outgoing, language: lang, learner_id: getLearnerId() }),
+            body: JSON.stringify({
+              question: outgoing,
+              language: lang,
+              learner_id: getLearnerId(),
+              history: messages
+                .filter((m) => m.id !== '1')
+                .slice(-6)
+                .map((m) => ({ role: m.isUser ? 'user' : 'assistant', text: m.text })),
+            }),
           })
           if (rres.ok) {
             const rdata = await rres.json()
@@ -410,6 +420,19 @@ export default function Home() {
               } catch {
                 // storage unavailable; the plan still renders for this chat
               }
+            }
+            if (rdata.tool === 'show_sign') {
+              setMessages(prev => [
+                ...prev,
+                {
+                  id: (Date.now() + 1).toString(),
+                  text: rdata.answer,
+                  isUser: false,
+                  timestamp: new Date(),
+                  sign: rdata.sign,
+                },
+              ])
+              return
             }
             if (rdata.tool === 'plan') {
               setMessages(prev => [
@@ -665,6 +688,11 @@ export default function Home() {
                   </div>
                 ) : (
                   <div>
+                    {message.sign && (
+                      <div className="flex justify-center mb-2">
+                        <SignImage signKey={message.sign} />
+                      </div>
+                    )}
                     <ReactMarkdown components={markdownComponents}>
                       {message.text}
                     </ReactMarkdown>
