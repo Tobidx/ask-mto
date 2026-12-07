@@ -134,7 +134,7 @@ class RAGComponents:
                 input_variables=["context", "question"]
             )
             self.qa_chain = RetrievalQA.from_chain_type(
-                llm=ChatOpenAI(temperature=0, openai_api_key=OPENAI_API_KEY),
+                llm=ChatOpenAI(model="gpt-4o-mini", temperature=0, openai_api_key=OPENAI_API_KEY),
                 chain_type="stuff",
                 retriever=self.retriever,
                 return_source_documents=True,
@@ -153,7 +153,7 @@ Please provide a comprehensive answer that includes practical advice and alterna
 """
             )
             self.fallback_chain = LLMChain(
-                llm=ChatOpenAI(temperature=0, openai_api_key=OPENAI_API_KEY),
+                llm=ChatOpenAI(model="gpt-4o-mini", temperature=0, openai_api_key=OPENAI_API_KEY),
                 prompt=fallback_prompt
             )
             print("   -> Fallback chain built.")
