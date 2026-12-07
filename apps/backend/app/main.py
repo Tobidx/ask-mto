@@ -457,6 +457,7 @@ async def submit_feedback(req: Feedback):
 
 class QuizRequest(BaseModel):
     count: int = 5
+    topics: Optional[List[str]] = None  # restrict to these topic names (weak-topic drills)
 
 
 class QuizSubmit(BaseModel):
@@ -499,9 +500,14 @@ async def create_quiz(req: QuizRequest):
 
     rag = RAGComponents.get_instance()
     count = max(1, min(req.count, 30))
+    topic_pool = QUIZ_TOPICS
+    if req.topics:
+        selected = [t for t in QUIZ_TOPICS if t[0] in req.topics]
+        if selected:
+            topic_pool = selected
     topics = []
     while len(topics) < count:
-        pool = QUIZ_TOPICS[:]
+        pool = topic_pool[:]
         random.shuffle(pool)
         topics.extend(pool)
     topics = topics[:count]
@@ -537,7 +543,7 @@ async def create_quiz(req: QuizRequest):
             seen.add(key)
             unique_items.append(it)
     items = unique_items
-    if len(items) < 3:
+    if len(items) == 0:
         raise HTTPException(status_code=503, detail="Could not generate a quiz right now. Please try again.")
     quiz_id = str(uuid.uuid4())
     _quizzes[quiz_id] = items
