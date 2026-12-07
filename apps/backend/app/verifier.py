@@ -30,6 +30,7 @@ DRAFT ANSWER TO CHECK:
 
 Check every factual claim in the draft answer against the handbook passages.
 A claim is unsupported if the passages do not state it or it contradicts them.
+The passages state different rules for different people and licence classes (for example, a learner driver and their accompanying driver have different blood alcohol rules). A claim is unsupported if it applies a rule to a different person or licence class than the passages state it for, even when the rule itself appears in the passages for someone else.
 General advice, structure and wording are not factual claims.
 The answer may be written in French; judge the claims, not the language.
 
