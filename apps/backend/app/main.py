@@ -149,7 +149,7 @@ class RAGComponents:
                 template="""
 You are the Official MTO Driver's Handbook Assistant. While I couldn't find specific information in the handbook for your question, I'll provide helpful guidance based on general Ontario driving safety principles.
 Question: {question}
-Please provide a comprehensive answer that includes practical advice and alternatives. If this is a follow-up question (like "what should I do then?"), interpret it in the context of safe driving practices.
+Start with the direct answer in 1-2 sentences. Use a "### Key rules" bullet list for rules or conditions, and a "### Steps" numbered list when the question asks how to do something. Keep the answer under 250 words and clearly note that this guidance is general and not a direct quote from the handbook. If this is a follow-up question (like "what should I do then?"), interpret it in the context of safe driving practices.
 """
             )
             self.fallback_chain = LLMChain(
