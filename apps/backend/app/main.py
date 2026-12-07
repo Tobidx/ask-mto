@@ -61,6 +61,7 @@ from app.monitoring import track_request, track_rag_performance, log_info, log_e
 from app.semantic_kernel import enhance_answer, suggest_followups, store_conversation
 from app.verifier import verify_answer, regenerate_answer
 from app.router import route_message
+from app.planner import build_plan, record_progress, weak_topics_from_stats
 
 print("✅ All dependencies imported successfully!")
 
@@ -321,6 +322,11 @@ conversation_context = {
     "last_answer": ""
 }
 
+# Study plan agent state (in memory, like quiz sessions and the answer
+# cache; plans do not survive a restart in v1).
+_study_plans: Dict[str, Any] = {}
+_learner_stats: Dict[str, Any] = {}
+
 # In-memory cache of answers to standalone (non-follow-up) questions.
 # Repeat questions, such as common G1 questions, return instantly and
 # do not pay another LLM call.
@@ -465,6 +471,7 @@ class QuizRequest(BaseModel):
 class QuizSubmit(BaseModel):
     quiz_id: str
     answers: List[int]
+    learner_id: Optional[str] = None  # when set, per-topic stats feed the study plan
 
 
 def _parse_quiz_json(raw: str) -> Optional[Dict[str, Any]]:
@@ -537,6 +544,7 @@ async def create_quiz(req: QuizRequest):
     with ThreadPoolExecutor(max_workers=5) as pool:
         items = [it for it in pool.map(build_one, topics) if it is not None]
     # Drop exact-duplicate questions that topic cycling can produce.
+    # (Top-up rounds below regenerate any remaining deficit.)
     seen = set()
     unique_items = []
     for it in items:
@@ -548,7 +556,7 @@ async def create_quiz(req: QuizRequest):
     # Top up: failed generations and dedupe can leave a long quiz short.
     # Regenerate the deficit (topics reshuffled) for up to 3 extra rounds.
     attempts = 0
-    while len(items) < count and attempts < 3:
+    while len(items) < count and attempts < 5:
         attempts += 1
         deficit = count - len(items)
         extra_topics = []
@@ -589,6 +597,11 @@ async def submit_quiz(req: QuizSubmit):
         chosen = req.answers[i] if i < len(req.answers) else -1
         correct = chosen == item["correct_index"]
         score += 1 if correct else 0
+        if req.learner_id:
+            stats = _learner_stats.setdefault(req.learner_id, {})
+            entry = stats.setdefault(item["topic"], {"correct": 0, "total": 0})
+            entry["total"] += 1
+            entry["correct"] += 1 if correct else 0
         results.append({
             "question": item["question"],
             "options": item["options"],
@@ -600,6 +613,53 @@ async def submit_quiz(req: QuizSubmit):
             "topic": item["topic"],
         })
     return {"score": score, "total": len(items), "results": results}
+
+
+class StudyPlanRequest(BaseModel):
+    learner_id: Optional[str] = None
+    days: int = 7
+
+
+class StudyPlanProgress(BaseModel):
+    learner_id: str
+    day: int
+    score_percent: int
+
+
+@app.post("/study-plan")
+async def create_study_plan(req: StudyPlanRequest):
+    """Study plan agent: build a day-by-day plan, weakest topics first.
+
+    Weakness comes from the learner's scored quizzes (submitted with a
+    learner_id). Each day introduces up to 2 new topics and schedules
+    spaced-repetition reviews; every day maps to a quiz the client can
+    start with POST /quiz using that day's quiz_topics and quiz_count.
+    """
+    learner_id = req.learner_id or str(uuid.uuid4())
+    topic_names = [name for name, _ in QUIZ_TOPICS]
+    weak = weak_topics_from_stats(_learner_stats.get(learner_id, {}), topic_names)
+    plan = build_plan(topic_names, days=req.days, weak_topics=weak)
+    _study_plans[learner_id] = plan
+    return {"learner_id": learner_id, "days": len(plan), "plan": plan}
+
+
+@app.get("/study-plan/{learner_id}")
+async def get_study_plan(learner_id: str):
+    plan = _study_plans.get(learner_id)
+    if plan is None:
+        raise HTTPException(status_code=404, detail="No study plan for this learner yet.")
+    return {"learner_id": learner_id, "days": len(plan), "plan": plan}
+
+
+@app.post("/study-plan/progress")
+async def study_plan_progress(req: StudyPlanProgress):
+    """Record a day's score; under 70% the plan adapts with a remedial day."""
+    plan = _study_plans.get(req.learner_id)
+    if plan is None:
+        raise HTTPException(status_code=404, detail="No study plan for this learner yet.")
+    plan = record_progress(plan, req.day, req.score_percent)
+    _study_plans[req.learner_id] = plan
+    return {"learner_id": req.learner_id, "days": len(plan), "plan": plan}
 
 @app.on_event("startup")
 async def startup_event():
