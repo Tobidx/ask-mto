@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 
 interface QuizQuestion {
@@ -35,6 +35,34 @@ export default function QuizPage() {
   const [score, setScore] = useState(0)
   const [results, setResults] = useState<QuizResult[]>([])
   const [errorMsg, setErrorMsg] = useState('')
+  const [lastScore, setLastScore] = useState<string | null>(null)
+  const [bestPct, setBestPct] = useState<number | null>(null)
+
+  useEffect(() => {
+    try {
+      setLastScore(window.localStorage.getItem('askmto-quiz-last'))
+      const best = window.localStorage.getItem('askmto-quiz-best')
+      if (best !== null) setBestPct(Number(best))
+    } catch {
+      // storage unavailable; scores simply will not persist
+    }
+  }, [])
+
+  const rememberScore = (s: number, total: number) => {
+    try {
+      const label = `${s}/${total}`
+      window.localStorage.setItem('askmto-quiz-last', label)
+      setLastScore(label)
+      const pct = Math.round((s / total) * 100)
+      const prev = Number(window.localStorage.getItem('askmto-quiz-best') ?? -1)
+      if (pct > prev) {
+        window.localStorage.setItem('askmto-quiz-best', String(pct))
+        setBestPct(pct)
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   const startQuiz = async () => {
     setStage('loading')
@@ -69,6 +97,7 @@ export default function QuizPage() {
       const data = await res.json()
       setScore(data.score)
       setResults(data.results)
+      rememberScore(data.score, data.total)
       setStage('scored')
     } catch {
       setErrorMsg('Could not score your test. Please start a new one.')
@@ -105,8 +134,14 @@ export default function QuizPage() {
               Every question is generated from the Official MTO Driver&apos;s Handbook and comes with
               an explanation and the handbook source, so a wrong answer still teaches you something.
             </p>
+            {(lastScore || bestPct !== null) && (
+              <p className="text-sm text-gray-500 mb-4">
+                {lastScore && <>Last score: <span className="font-medium text-gray-700">{lastScore}</span></>}
+                {bestPct !== null && <> · Best: <span className="font-medium text-gray-700">{bestPct}%</span></>}
+              </p>
+            )}
             <div className="flex items-center justify-center gap-2 mb-6">
-              {[5, 10].map((n) => (
+              {[5, 10, 20, 30].map((n) => (
                 <button
                   key={n}
                   onClick={() => setCount(n)}
@@ -137,7 +172,7 @@ export default function QuizPage() {
               <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
             </div>
             <p className="text-sm text-gray-600">
-              Building your test from the handbook, this can take a few seconds...
+              Building your test from the handbook. Short tests take a few seconds; a 30-question test can take up to half a minute.
             </p>
           </div>
         )}
@@ -156,8 +191,22 @@ export default function QuizPage() {
 
         {stage === 'taking' && (
           <div className="space-y-4">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 px-5 py-3 rise-in">
+              <div className="flex items-center justify-between text-sm text-gray-600 mb-2">
+                <span>
+                  {answers.filter((a) => a >= 0).length} of {questions.length} answered
+                </span>
+                <span>{Math.round((answers.filter((a) => a >= 0).length / questions.length) * 100)}%</span>
+              </div>
+              <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-blue-600 rounded-full transition-all duration-300"
+                  style={{ width: `${(answers.filter((a) => a >= 0).length / questions.length) * 100}%` }}
+                />
+              </div>
+            </div>
             {questions.map((q, qi) => (
-              <div key={qi} className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+              <div key={qi} className="bg-white rounded-lg shadow-sm border border-gray-200 p-5 rise-in">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
                   {q.topic}
                 </p>
