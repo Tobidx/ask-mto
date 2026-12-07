@@ -10,7 +10,7 @@ from threading import Lock, Thread
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -84,6 +84,7 @@ class RAGComponents:
     def __init__(self):
         self.qa_chain = None
         self.fallback_chain = None
+        self.condense_chain = None
         self.retriever = None
 
     @classmethod
@@ -157,6 +158,28 @@ Start with the direct answer in 1-2 sentences. Use a "### Key rules" bullet list
                 prompt=fallback_prompt
             )
             print("   -> Fallback chain built.")
+
+            # 4. Build question-condensing chain (conversational follow-ups)
+            print("   -> Building condense chain...")
+            condense_prompt = PromptTemplate(
+                input_variables=["history", "question"],
+                template="""
+Given the conversation below and a follow-up message from the user, rewrite the follow-up as ONE standalone question that captures everything the user is asking, so it can be answered on its own.
+If the user is challenging or correcting a previous answer (for example "I thought it was 15"), rewrite it as a question that asks to confirm the correct fact from the earlier topic (for example "Is the minimum age to get a G1 licence in Ontario 15 or 16?").
+If the follow-up is already a complete standalone question, return it unchanged.
+
+Conversation:
+{history}
+
+Follow-up: {question}
+
+Standalone question:"""
+            )
+            self.condense_chain = LLMChain(
+                llm=ChatOpenAI(model="gpt-4o-mini", temperature=0, openai_api_key=OPENAI_API_KEY),
+                prompt=condense_prompt
+            )
+            print("   -> Condense chain built.")
         except Exception as e:
             print(f"❌ Error loading RAG components: {e}")
             log_error("Failed to load RAG components", e)
@@ -183,6 +206,7 @@ Start with the direct answer in 1-2 sentences. Use a "### Key rules" bullet list
 
 class Question(BaseModel):
     question: str
+    history: List[Dict[str, str]] = []
 
 # Simple conversation context storage (in production, use a proper session store)
 conversation_context = {
@@ -227,9 +251,24 @@ async def ask_question(query: Question):
     start_time = time.time()
     rag = RAGComponents.get_instance()
 
-    # 1) Check if this is a follow-up question
+    # 1) Conversational follow-ups: when the client sends history, rewrite
+    # the follow-up into a standalone question so retrieval and the answer
+    # use the real topic (this also handles challenges like "I thought it
+    # was 15"). Without history, fall back to the legacy keyword heuristic.
     enhanced_question = query.question
-    if any(word in query.question.lower() for word in ["what should i do then", "what should i do", "then what", "what then", "alternatives", "instead"]):
+    if query.history:
+        history_text = "\n".join(
+            f"{'User' if h.get('role') == 'user' else 'Assistant'}: {h.get('text', '')[:300]}"
+            for h in query.history[-6:]
+        )
+        try:
+            enhanced_question = rag.condense_chain.predict(
+                history=history_text, question=query.question
+            ).strip() or query.question
+        except Exception as e:
+            print(f"⚠️ Condense failed, using raw question: {e}")
+            enhanced_question = query.question
+    elif any(word in query.question.lower() for word in ["what should i do then", "what should i do", "then what", "what then", "alternatives", "instead"]):
         if conversation_context["last_question"] and conversation_context["last_answer"]:
             enhanced_question = f"Previous question: {conversation_context['last_question']}\\nPrevious answer: {conversation_context['last_answer']}\\nFollow-up question: {query.question}"
 
