@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Overpass } from "next/font/google";
 import "./globals.css";
 
 const geistSans = localFont({
@@ -12,10 +13,17 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "100 900",
 });
+// Overpass is modelled on Highway Gothic, the typeface of North American
+// road signs - the visual identity of Ask MTO is the signage itself.
+const overpass = Overpass({
+  subsets: ["latin"],
+  variable: "--font-overpass",
+  weight: ["400", "500", "600", "700", "800", "900"],
+});
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
-  themeColor: "#2563eb",
+  themeColor: "#00674C",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -47,7 +55,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${overpass.variable} antialiased`}
       >
         {children}
       </body>

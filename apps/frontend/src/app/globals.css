@@ -3,21 +3,61 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Ask MTO design system: Ontario road signage.
+     Sign green, caution yellow, asphalt, handbook paper. */
+  --sign: #00674c;
+  --sign-deep: #004f3a;
+  --caution: #ffb81c;
+  --asphalt: #1d1f22;
+  --paper: #f6f1e7;
+  --paper-line: #e3dac4;
+  --background: #f6f1e7;
+  --foreground: #1d1f22;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-overpass), "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-overpass), "Segoe UI", Helvetica, Arial, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* A road-sign panel: coloured field, thin keyline border inset from the
+   edge, exactly how Ontario guide signs are built. */
+.sign-panel {
+  border-radius: 16px;
+  padding: 5px;
+}
+.sign-panel > .sign-inner {
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 11px;
+  height: 100%;
+}
+.sign-panel-dark > .sign-inner {
+  border-color: rgba(29, 31, 34, 0.9);
+}
+
+/* Asphalt strip with a dashed yellow centre line. */
+.road-line {
+  height: 12px;
+  background-color: var(--asphalt);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--caution) 0 30px,
+    transparent 30px 52px
+  );
+  background-size: 100% 3px;
+  background-position: center;
+  background-repeat: repeat-x;
+}
+
+::selection {
+  background: var(--caution);
+  color: var(--asphalt);
 }
 
 @layer utilities {
