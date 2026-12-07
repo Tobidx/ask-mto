@@ -307,6 +307,9 @@ class Question(BaseModel):
     question: str
     history: List[Dict[str, str]] = []
     language: str = "en"
+    # Evaluation support: when true, /ask also returns the full retrieved
+    # passage texts that grounded the answer (used by the RAGAS harness).
+    include_contexts: bool = False
 
 
 # Appended to generation prompts when the user picks French: the whole
@@ -732,7 +735,8 @@ async def ask_question(query: Question):
     # The cache holds English answers only, so French requests skip it.
     is_followup = bool(query.history) or enhanced_question != query.question
     cache_key = query.question.strip().lower()
-    if not is_followup and query.language != "fr" and cache_key in _answer_cache:
+    if (not is_followup and query.language != "fr"
+            and not query.include_contexts and cache_key in _answer_cache):
         return _answer_cache[cache_key]
 
     # 2) Retrieve + generate
@@ -781,6 +785,7 @@ async def ask_question(query: Question):
     # Fails open: a verifier error never blocks the answer.
     verdict = verify_answer(rag.direct_llm, query.question, answer, docs)
     verified = verdict.get("supported")
+    final_docs = docs
     if verified is False:
         claims = verdict.get("unsupported_claims", [])
         print(f"🔎 Verifier flagged unsupported claims: {claims}")
@@ -804,6 +809,7 @@ async def ask_question(query: Question):
             history_text=history_text, language=query.language)
         if corrected:
             answer = corrected
+            final_docs = merged_docs
             verdict = verify_answer(rag.direct_llm, query.question, answer, merged_docs)
             verified = verdict.get("supported")
     print(f"🔎 Verifier verdict: supported={verified}")
@@ -835,6 +841,8 @@ async def ask_question(query: Question):
         "sources": [clean_excerpt(d.page_content) for d in docs[:3]],
         "verified": verified
     }
+    if query.include_contexts:
+        payload["contexts"] = [d.page_content for d in final_docs]
     if not is_followup and query.language != "fr" and verified is not False:
         _answer_cache[cache_key] = payload
     return payload
