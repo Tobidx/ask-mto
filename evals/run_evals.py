@@ -27,7 +27,7 @@ BASE_URL = sys.argv[1] if len(sys.argv) > 1 else "https://mindful-spontaneity-pr
 HERE = Path(__file__).parent
 
 
-def ask(question: str) -> tuple[str, list, float]:
+def ask(question: str) -> tuple[str, list, float, object]:
     payload = json.dumps({"question": question}).encode()
     req = urllib.request.Request(
         f"{BASE_URL}/ask",
@@ -38,7 +38,7 @@ def ask(question: str) -> tuple[str, list, float]:
     start = time.time()
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read())
-    return data.get("answer", ""), data.get("sources", []), time.time() - start
+    return data.get("answer", ""), data.get("sources", []), time.time() - start, data.get("verified")
 
 
 def main() -> None:
@@ -46,7 +46,7 @@ def main() -> None:
     results = []
     for i, item in enumerate(questions, 1):
         try:
-            answer, sources, latency = ask(item["question"])
+            answer, sources, latency, verified = ask(item["question"])
             low = answer.lower()
             hits = [k for k in item["expected"] if k.lower() in low]
             passed = len(hits) > 0
@@ -56,11 +56,12 @@ def main() -> None:
                 "matched": hits,
                 "passed": passed,
                 "sources": len(sources),
+                "verified": verified,
                 "latency_s": round(latency, 2),
                 "answer_chars": len(answer),
             })
             print(f"[{i:2}/{len(questions)}] {'PASS' if passed else 'FAIL'} "
-                  f"{latency:5.2f}s src={len(sources)}  {item['question'][:60]}")
+                  f"{latency:5.2f}s src={len(sources)} ver={verified}  {item['question'][:60]}")
         except Exception as e:  # noqa: BLE001 - record and continue
             results.append({"question": item["question"], "error": str(e), "passed": False})
             print(f"[{i:2}/{len(questions)}] ERROR {e}  {item['question'][:60]}")
@@ -73,6 +74,7 @@ def main() -> None:
         "passed": sum(1 for r in results if r.get("passed")),
         "pass_rate": round(sum(1 for r in results if r.get("passed")) / len(results), 3) if results else 0,
         "with_sources_rate": round(sum(1 for r in scored if r["sources"] > 0) / len(scored), 3) if scored else 0,
+        "verified_rate": round(sum(1 for r in scored if r.get("verified") is True) / len(scored), 3) if scored else 0,
         "latency_avg_s": round(statistics.mean(lat), 2) if lat else None,
         "latency_p95_s": round(sorted(lat)[max(0, int(len(lat) * 0.95) - 1)], 2) if lat else None,
         "latency_max_s": round(max(lat), 2) if lat else None,
