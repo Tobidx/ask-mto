@@ -185,17 +185,27 @@ export default function Home() {
                     </ReactMarkdown>
                     {message.sources && message.sources.length > 0 && (
                       <details className="mt-3 pt-2 border-t border-gray-100">
-                        <summary className="text-xs text-blue-600 cursor-pointer hover:text-blue-800">
+                        <summary className="text-xs font-medium text-blue-600 cursor-pointer hover:text-blue-800">
                           Sources from the Driver&apos;s Handbook ({message.sources.length})
                         </summary>
                         <div className="mt-2 space-y-2">
                           {message.sources.map((source, idx) => (
-                            <p
+                            <div
                               key={idx}
-                              className="text-xs text-gray-500 leading-relaxed border-l-2 border-gray-200 pl-2"
+                              className="flex gap-2 rounded-md bg-gray-50 border border-gray-100 p-2.5"
                             >
-                              {source.length > 400 ? `${source.slice(0, 400)}...` : source}
-                            </p>
+                              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center justify-center">
+                                {idx + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5">
+                                  Driver&apos;s Handbook excerpt
+                                </p>
+                                <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
+                                  {source}
+                                </p>
+                              </div>
+                            </div>
                           ))}
                         </div>
                       </details>
