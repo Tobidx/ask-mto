@@ -2,6 +2,7 @@
 Configuration settings for the Ask MTO application.
 """
 import os
+import random
 import re
 import time
 import uuid
@@ -86,6 +87,7 @@ class RAGComponents:
         self.fallback_chain = None
         self.condense_chain = None
         self.answer_chain = None
+        self.quiz_chain = None
         self.retriever = None
 
     @classmethod
@@ -215,6 +217,32 @@ Your answer:"""
                 prompt=answer_prompt
             )
             print("   -> Conversational answer chain built.")
+
+            # 6. Build quiz generation chain (G1 practice test)
+            print("   -> Building quiz chain...")
+            quiz_prompt = PromptTemplate(
+                input_variables=["context", "topic"],
+                template="""
+You write practice questions for the Ontario G1 knowledge test, based ONLY on the handbook context below.
+
+Write ONE multiple-choice question on the topic "{topic}" that can be answered from the context alone.
+Rules:
+- Exactly 4 options. Exactly one is correct. The other three must be plausible but clearly wrong to someone who studied the handbook.
+- The correct option must be directly supported by the context. Do not invent numbers, limits or rules.
+- The explanation must be 1-2 sentences and grounded in the context.
+- Reply with ONLY a JSON object, no markdown, no extra text, in exactly this shape:
+{{"question": "...", "options": ["...", "...", "...", "..."], "correct_index": 0, "explanation": "..."}}
+
+Handbook context:
+{context}
+
+JSON:"""
+            )
+            self.quiz_chain = LLMChain(
+                llm=ChatOpenAI(model="gpt-4o-mini", temperature=0.3, openai_api_key=OPENAI_API_KEY),
+                prompt=quiz_prompt
+            )
+            print("   -> Quiz chain built.")
         except Exception as e:
             print(f"❌ Error loading RAG components: {e}")
             log_error("Failed to load RAG components", e)
@@ -253,6 +281,120 @@ conversation_context = {
 # Repeat questions, such as common G1 questions, return instantly and
 # do not pay another LLM call.
 _answer_cache: Dict[str, Any] = {}
+
+# ─── G1 practice test ─────────────────────────────────────────────────────────
+# Server-side quiz sessions: the client never receives the correct answers
+# until it submits. One-shot: a quiz is deleted when it is scored.
+_quizzes: Dict[str, Any] = {}
+
+QUIZ_TOPICS = [
+    ("Licence eligibility", "minimum age G1 licence requirements vision test knowledge test"),
+    ("G1 restrictions", "G1 licence restrictions accompanying driver midnight 400-series highway alcohol"),
+    ("Graduated licensing steps", "graduated licensing Level One Level Two road test 12 months"),
+    ("Booking a road test", "book road test DriveTest Centre appointment identification fees bring"),
+    ("Traffic signals and signs", "traffic lights flashing red light stop sign right of way intersection"),
+    ("Speed and following distance", "speed limit city town highway following distance seconds"),
+    ("Alcohol, drugs and penalties", "blood alcohol level zero novice driver licence suspension penalties"),
+    ("Sharing the road", "cyclists pedestrians school bus flashing lights passing distance"),
+    ("Safe driving practices", "tired driving fatigue rest defensive driving space management"),
+    ("Vehicle and licence basics", "licence class G M vehicle insurance licence renewal expiry"),
+]
+
+
+class QuizRequest(BaseModel):
+    count: int = 5
+
+
+class QuizSubmit(BaseModel):
+    quiz_id: str
+    answers: List[int]
+
+
+def _parse_quiz_json(raw: str) -> Optional[Dict[str, Any]]:
+    """Extract and validate one generated quiz question."""
+    import json as _json
+
+    start, end = raw.find("{"), raw.rfind("}")
+    if start == -1 or end <= start:
+        return None
+    try:
+        item = _json.loads(raw[start:end + 1])
+    except Exception:
+        return None
+    if (
+        isinstance(item.get("question"), str)
+        and isinstance(item.get("options"), list)
+        and len(item["options"]) == 4
+        and all(isinstance(o, str) for o in item["options"])
+        and isinstance(item.get("correct_index"), int)
+        and 0 <= item["correct_index"] <= 3
+        and isinstance(item.get("explanation"), str)
+    ):
+        return item
+    return None
+
+
+@app.post("/quiz")
+async def create_quiz(req: QuizRequest):
+    """Generate a G1 practice test grounded in the handbook."""
+    rag = RAGComponents.get_instance()
+    count = max(1, min(req.count, len(QUIZ_TOPICS)))
+    topics = random.sample(QUIZ_TOPICS, count)
+    items = []
+    for topic_name, topic_query in topics:
+        try:
+            docs = rag.retriever.invoke(topic_query)
+        except Exception:
+            docs = rag.retriever.get_relevant_documents(topic_query)
+        context_text = "\n\n".join(d.page_content for d in docs[:3])[:3000]
+        try:
+            raw = rag.quiz_chain.predict(context=context_text, topic=topic_name)
+        except Exception as e:
+            print(f"⚠️ Quiz generation failed for {topic_name}: {e}")
+            continue
+        item = _parse_quiz_json(raw)
+        if item is None:
+            print(f"⚠️ Quiz generation returned invalid JSON for {topic_name}")
+            continue
+        item["source"] = clean_excerpt(docs[0].page_content) if docs else ""
+        item["topic"] = topic_name
+        items.append(item)
+    if len(items) < 3:
+        raise HTTPException(status_code=503, detail="Could not generate a quiz right now. Please try again.")
+    quiz_id = str(uuid.uuid4())
+    _quizzes[quiz_id] = items
+    return {
+        "quiz_id": quiz_id,
+        "questions": [
+            {"question": it["question"], "options": it["options"], "topic": it["topic"]}
+            for it in items
+        ],
+    }
+
+
+@app.post("/quiz/submit")
+async def submit_quiz(req: QuizSubmit):
+    """Score a submitted practice test and return explanations."""
+    items = _quizzes.pop(req.quiz_id, None)
+    if items is None:
+        raise HTTPException(status_code=404, detail="Quiz not found or already scored.")
+    results = []
+    score = 0
+    for i, item in enumerate(items):
+        chosen = req.answers[i] if i < len(req.answers) else -1
+        correct = chosen == item["correct_index"]
+        score += 1 if correct else 0
+        results.append({
+            "question": item["question"],
+            "options": item["options"],
+            "chosen_index": chosen,
+            "correct_index": item["correct_index"],
+            "correct": correct,
+            "explanation": item["explanation"],
+            "source": item["source"],
+            "topic": item["topic"],
+        })
+    return {"score": score, "total": len(items), "results": results}
 
 @app.on_event("startup")
 async def startup_event():
