@@ -5,9 +5,9 @@
     "passed": 24,
     "pass_rate": 1.0,
     "with_sources_rate": 1.0,
-    "latency_avg_s": 2.32,
-    "latency_p95_s": 3.0,
-    "latency_max_s": 3.85
+    "latency_avg_s": 2.01,
+    "latency_p95_s": 2.6,
+    "latency_max_s": 3.49
   },
   "results": [
     {
@@ -20,8 +20,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.9,
-      "answer_chars": 260
+      "latency_s": 1.7,
+      "answer_chars": 196
     },
     {
       "question": "What tests do I need to pass to get my G1 licence?",
@@ -35,8 +35,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.57,
-      "answer_chars": 528
+      "latency_s": 2.31,
+      "answer_chars": 431
     },
     {
       "question": "Who must be in the car with me when I drive with a G1 licence?",
@@ -51,8 +51,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.57,
-      "answer_chars": 441
+      "latency_s": 1.74,
+      "answer_chars": 504
     },
     {
       "question": "Can I drive at night with a G1 licence?",
@@ -66,8 +66,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.03,
-      "answer_chars": 262
+      "latency_s": 1.7,
+      "answer_chars": 359
     },
     {
       "question": "How much alcohol can a G1 driver have in their system?",
@@ -82,7 +82,7 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.81,
+      "latency_s": 1.83,
       "answer_chars": 231
     },
     {
@@ -95,7 +95,7 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.92,
+      "latency_s": 2.38,
       "answer_chars": 522
     },
     {
@@ -111,7 +111,7 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.39,
+      "latency_s": 1.9,
       "answer_chars": 431
     },
     {
@@ -125,7 +125,7 @@
       "passed": true,
       "sources": 3,
       "latency_s": 1.59,
-      "answer_chars": 203
+      "answer_chars": 238
     },
     {
       "question": "What licence class do I need for a motorcycle?",
@@ -137,8 +137,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.52,
-      "answer_chars": 572
+      "latency_s": 2.26,
+      "answer_chars": 567
     },
     {
       "question": "I just moved to Ontario. How long can I drive on my licence from another province?",
@@ -150,7 +150,7 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.1,
+      "latency_s": 1.79,
       "answer_chars": 375
     },
     {
@@ -167,8 +167,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.02,
-      "answer_chars": 309
+      "latency_s": 1.51,
+      "answer_chars": 310
     },
     {
       "question": "What is the speed limit in a city or town when it is not posted?",
@@ -181,8 +181,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.59,
-      "answer_chars": 224
+      "latency_s": 1.49,
+      "answer_chars": 244
     },
     {
       "question": "How much space should I leave between my car and a cyclist when passing?",
@@ -198,7 +198,7 @@
       "passed": true,
       "sources": 3,
       "latency_s": 2.13,
-      "answer_chars": 439
+      "answer_chars": 435
     },
     {
       "question": "What does a flashing red traffic light mean?",
@@ -210,8 +210,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.57,
-      "answer_chars": 224
+      "latency_s": 1.49,
+      "answer_chars": 222
     },
     {
       "question": "What must I do when a school bus has its red lights flashing?",
@@ -225,8 +225,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.58,
-      "answer_chars": 603
+      "latency_s": 2.38,
+      "answer_chars": 595
     },
     {
       "question": "How long is the graduated licensing system supposed to take from G1 to full G?",
@@ -241,8 +241,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 3.85,
-      "answer_chars": 855
+      "latency_s": 3.49,
+      "answer_chars": 858
     },
     {
       "question": "Can a G2 driver have alcohol in their system?",
@@ -255,8 +255,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.47,
-      "answer_chars": 414
+      "latency_s": 1.81,
+      "answer_chars": 435
     },
     {
       "question": "What is the accompanying driver's blood alcohol limit when sitting with a G1 driver?",
@@ -271,8 +271,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.01,
-      "answer_chars": 349
+      "latency_s": 1.52,
+      "answer_chars": 319
     },
     {
       "question": "Do I need insurance to drive in Ontario?",
@@ -284,8 +284,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.18,
-      "answer_chars": 397
+      "latency_s": 1.88,
+      "answer_chars": 433
     },
     {
       "question": "What should I do if I am feeling too tired to drive?",
@@ -301,8 +301,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 3.01,
-      "answer_chars": 755
+      "latency_s": 2.6,
+      "answer_chars": 809
     },
     {
       "question": "What does a diamond-shaped sign mean?",
@@ -315,7 +315,7 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.15,
+      "latency_s": 1.73,
       "answer_chars": 394
     },
     {
@@ -330,8 +330,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 1.95,
-      "answer_chars": 388
+      "latency_s": 1.91,
+      "answer_chars": 383
     },
     {
       "question": "What happens if I fail the G1 knowledge test?",
@@ -342,13 +342,12 @@
         "try again"
       ],
       "matched": [
-        "retake",
-        "take the test again"
+        "retake"
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 2.7,
-      "answer_chars": 569
+      "latency_s": 1.91,
+      "answer_chars": 427
     },
     {
       "question": "How do I book a road test in Ontario?",
@@ -364,8 +363,8 @@
       ],
       "passed": true,
       "sources": 3,
-      "latency_s": 3.0,
-      "answer_chars": 742
+      "latency_s": 3.3,
+      "answer_chars": 855
     }
   ]
 }
