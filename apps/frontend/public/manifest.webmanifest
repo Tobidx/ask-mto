@@ -4,8 +4,8 @@
   "description": "Handbook-grounded answers about Ontario licensing, a G1 practice test, and road-sign photo help. EN/FR.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F6F1E7",
-  "theme_color": "#00674C",
+  "background_color": "#EFE7D2",
+  "theme_color": "#00563E",
   "icons": [
     {
       "src": "/icon-192.png",
