@@ -12,11 +12,6 @@ interface Message {
   sources?: string[]
 }
 
-interface ApiResponse {
-  answer: string
-  sources: string[]
-}
-
 const markdownComponents = {
   p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
     <p className="text-sm leading-relaxed mb-2 last:mb-0" {...props} />
@@ -92,7 +87,7 @@ export default function Home() {
         .filter((m) => m.id !== '1')
         .slice(-6)
         .map((m) => ({ role: m.isUser ? 'user' : 'assistant', text: m.text }))
-      const response = await fetch(`${apiUrl}/ask`, {
+      const response = await fetch(`${apiUrl}/ask/stream`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -100,21 +95,59 @@ export default function Home() {
         body: JSON.stringify({ question: inputText, history }),
       })
 
-      if (!response.ok) {
+      if (!response.ok || !response.body) {
         throw new Error('Failed to get response')
       }
 
-      const data: ApiResponse = await response.json()
+      // Streaming: create the bot bubble up front and fill it token by
+      // token as server-sent events arrive; sources land with 'done'.
+      const botId = (Date.now() + 1).toString()
+      setMessages(prev => [
+        ...prev,
+        { id: botId, text: '', isUser: false, timestamp: new Date(), sources: [] },
+      ])
 
-      const botMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: data.answer,
-        isUser: false,
-        timestamp: new Date(),
-        sources: data.sources
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let answerText = ''
+      let failed = false
+
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const parts = buffer.split('\n\n')
+        buffer = parts.pop() ?? ''
+        for (const part of parts) {
+          const line = part.trim()
+          if (!line.startsWith('data:')) continue
+          let evt: { type: string; text?: string; sources?: string[] }
+          try {
+            evt = JSON.parse(line.slice(5))
+          } catch {
+            continue
+          }
+          if (evt.type === 'token' && evt.text) {
+            answerText += evt.text
+            const snapshot = answerText
+            setMessages(prev =>
+              prev.map(m => (m.id === botId ? { ...m, text: snapshot } : m))
+            )
+          } else if (evt.type === 'done') {
+            const srcs = evt.sources ?? []
+            setMessages(prev =>
+              prev.map(m => (m.id === botId ? { ...m, sources: srcs } : m))
+            )
+          } else if (evt.type === 'error') {
+            failed = true
+          }
+        }
       }
 
-      setMessages(prev => [...prev, botMessage])
+      if (failed || !answerText) {
+        throw new Error('Stream failed')
+      }
     } catch (error) {
       console.error('Error:', error)
       const errorMessage: Message = {
@@ -123,7 +156,11 @@ export default function Home() {
         isUser: false,
         timestamp: new Date()
       }
-      setMessages(prev => [...prev, errorMessage])
+      // Drop any empty streaming placeholder before showing the error.
+      setMessages(prev => [
+        ...prev.filter(m => m.isUser || m.text !== ''),
+        errorMessage,
+      ])
     } finally {
       setIsLoading(false)
     }
@@ -239,7 +276,7 @@ export default function Home() {
             </div>
           ))}
 
-          {isLoading && (
+          {isLoading && messages[messages.length - 1]?.isUser && (
             <div className="flex justify-start">
               <div className="bg-white text-gray-800 shadow-sm border border-gray-200 max-w-xs lg:max-w-md px-4 py-2 rounded-lg">
                 <div className="flex items-center space-x-2">
