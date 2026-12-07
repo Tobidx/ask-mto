@@ -148,6 +148,15 @@ const SIGNS: Record<string, React.ReactNode> = {
       <circle cx="50" cy="61" r="4.6" fill="#2E9E4F" />
     </Diamond>
   ),
+  traffic_light: (
+    <>
+      <rect x="36" y="6" width="28" height="66" rx="7" fill="#1D1F22" />
+      <circle cx="50" cy="20" r="7" fill="#E03A31" />
+      <circle cx="50" cy="39" r="7" fill="#F2C200" />
+      <circle cx="50" cy="58" r="7" fill="#2E9E4F" />
+      <rect x="46" y="72" width="8" height="22" fill="#1D1F22" />
+    </>
+  ),
   stop_sign_ahead: (
     <Diamond>
       <polygon
