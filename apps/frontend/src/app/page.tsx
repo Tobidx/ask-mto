@@ -10,6 +10,7 @@ interface Message {
   isUser: boolean
   timestamp: Date
   sources?: string[]
+  image?: string
 }
 
 const markdownComponents = {
@@ -49,6 +50,21 @@ export default function Home() {
     }
   ])
   const [inputText, setInputText] = useState('')
+  const [pendingImage, setPendingImage] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      alert('That photo is over 5 MB. Please pick a smaller one.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => setPendingImage(reader.result as string)
+    reader.readAsDataURL(file)
+  }
   const [isLoading, setIsLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -66,21 +82,49 @@ export default function Home() {
   }, [messages])
 
   const sendMessage = async () => {
-    if (!inputText.trim() || isLoading) return
+    if ((!inputText.trim() && !pendingImage) || isLoading) return
 
+    const imageToSend = pendingImage
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputText,
+      text: inputText || (imageToSend ? 'What does this sign mean?' : ''),
       isUser: true,
-      timestamp: new Date()
+      timestamp: new Date(),
+      image: imageToSend ?? undefined
     }
 
     setMessages(prev => [...prev, userMessage])
     setInputText('')
+    setPendingImage(null)
     setIsLoading(true)
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://mindful-spontaneity-production-f5117311.up.railway.app'
+
+      // Photo of a road sign: vision endpoint (not streamed in v1).
+      if (imageToSend) {
+        const res = await fetch(`${apiUrl}/ask-image`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image: imageToSend,
+            question: inputText.trim() || undefined,
+          }),
+        })
+        if (!res.ok) throw new Error('Image request failed')
+        const data = await res.json()
+        setMessages(prev => [
+          ...prev,
+          {
+            id: (Date.now() + 1).toString(),
+            text: data.answer,
+            isUser: false,
+            timestamp: new Date(),
+            sources: data.sources,
+          },
+        ])
+        return
+      }
       // Send the recent conversation so follow-ups ("I thought it was 15")
       // are understood in context. The greeting (id '1') is excluded.
       const history = messages
@@ -227,7 +271,17 @@ export default function Home() {
                 }`}
               >
                 {message.isUser ? (
-                  <p className="text-sm">{message.text}</p>
+                  <div>
+                    {message.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={message.image}
+                        alt="Uploaded road sign"
+                        className="rounded-md mb-2 max-h-48 w-auto"
+                      />
+                    )}
+                    <p className="text-sm">{message.text}</p>
+                  </div>
                 ) : (
                   <div>
                     <ReactMarkdown components={markdownComponents}>
@@ -297,7 +351,41 @@ export default function Home() {
       {/* Input Area */}
       <div className="bg-white border-t border-gray-200 shadow-lg">
         <div className="max-w-4xl mx-auto px-4 py-4">
+          {pendingImage && (
+            <div className="flex items-center gap-3 mb-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={pendingImage}
+                alt="Sign to send"
+                className="h-14 w-auto rounded-md border border-gray-200"
+              />
+              <p className="text-sm text-gray-600 flex-1">
+                Sign photo attached. Add a question, or just press Send.
+              </p>
+              <button
+                onClick={() => setPendingImage(null)}
+                className="text-sm text-gray-500 hover:text-gray-800"
+              >
+                Remove
+              </button>
+            </div>
+          )}
           <div className="flex gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageSelect}
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isLoading}
+              title="Upload a photo of a road sign"
+              className="px-4 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50 transition-colors text-sm font-medium"
+            >
+              Sign photo
+            </button>
             <div className="flex-1 relative">
               <textarea
                 value={inputText}
@@ -311,7 +399,7 @@ export default function Home() {
             </div>
             <button
               onClick={sendMessage}
-              disabled={!inputText.trim() || isLoading}
+              disabled={(!inputText.trim() && !pendingImage) || isLoading}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Send
