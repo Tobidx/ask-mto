@@ -141,6 +141,54 @@ export default function Home() {
   }, [])
 
   const [rated, setRated] = useState<Record<string, string>>({})
+  const [listening, setListening] = useState(false)
+  const [speakingId, setSpeakingId] = useState<string | null>(null)
+
+  const startListening = () => {
+    const w = window as unknown as Record<string, unknown>
+    const Ctor = (w.SpeechRecognition || w.webkitSpeechRecognition) as
+      | (new () => {
+          lang: string
+          interimResults: boolean
+          onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+          onend: (() => void) | null
+          onerror: (() => void) | null
+          start: () => void
+        })
+      | undefined
+    if (!Ctor) return
+    const rec = new Ctor()
+    rec.lang = lang === 'fr' ? 'fr-CA' : 'en-CA'
+    rec.interimResults = false
+    rec.onresult = (e) => {
+      const transcript = e.results[0]?.[0]?.transcript ?? ''
+      if (transcript) setInputText(transcript)
+    }
+    rec.onend = () => setListening(false)
+    rec.onerror = () => setListening(false)
+    setListening(true)
+    rec.start()
+  }
+
+  const speakMessage = (message: Message) => {
+    if (!('speechSynthesis' in window)) return
+    if (speakingId === message.id) {
+      window.speechSynthesis.cancel()
+      setSpeakingId(null)
+      return
+    }
+    window.speechSynthesis.cancel()
+    const clean = message.text
+      .replace(/[#>*`_]/g, '')
+      .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+      .slice(0, 600)
+    const utter = new SpeechSynthesisUtterance(clean)
+    utter.lang = lang === 'fr' ? 'fr-CA' : 'en-CA'
+    utter.onend = () => setSpeakingId(null)
+    utter.onerror = () => setSpeakingId(null)
+    setSpeakingId(message.id)
+    window.speechSynthesis.speak(utter)
+  }
 
   const sendFeedback = async (message: Message, rating: 'up' | 'down') => {
     if (rated[message.id]) return
@@ -186,6 +234,11 @@ export default function Home() {
 
   useEffect(() => {
     setMounted(true)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        // PWA is an enhancement; never let it break the app.
+      })
+    }
   }, [])
 
   useEffect(() => {
@@ -450,6 +503,13 @@ export default function Home() {
                     )}
                     {!message.isUser && message.id !== '1' && message.text && !(isLoading && message.id === messages[messages.length - 1].id) && (
                       <div className="mt-2 pt-2 border-t border-gray-100 flex items-center gap-2">
+                        <button
+                          onClick={() => speakMessage(message)}
+                          aria-label="Listen to this answer"
+                          className="text-sm px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                        >
+                          {speakingId === message.id ? '⏹️' : '🔊'}
+                        </button>
                         {rated[message.id] ? (
                           <span className="text-xs text-gray-500">{t.thanks}</span>
                         ) : (
@@ -550,6 +610,19 @@ export default function Home() {
               className="hidden"
               onChange={handleImageSelect}
             />
+            <button
+              onClick={startListening}
+              disabled={isLoading}
+              title={listening ? 'Listening...' : 'Ask by voice'}
+              aria-label="Ask by voice"
+              className={`px-4 py-3 rounded-lg disabled:opacity-50 transition-colors text-sm font-medium ${
+                listening
+                  ? 'bg-red-100 text-red-700 animate-pulse'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              🎤
+            </button>
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={isLoading}
