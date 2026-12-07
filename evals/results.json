@@ -1,0 +1,363 @@
+{
+  "summary": {
+    "base_url": "https://mindful-spontaneity-production-f5117311.up.railway.app",
+    "total": 24,
+    "passed": 22,
+    "pass_rate": 0.917,
+    "with_sources_rate": 1.0,
+    "latency_avg_s": 2.16,
+    "latency_p95_s": 3.05,
+    "latency_max_s": 3.71
+  },
+  "results": [
+    {
+      "question": "How old do I need to be to get a G1 licence in Ontario?",
+      "expected_any_of": [
+        "16"
+      ],
+      "matched": [
+        "16"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 3.05,
+      "answer_chars": 225
+    },
+    {
+      "question": "What tests do I need to pass to get my G1 licence?",
+      "expected_any_of": [
+        "vision",
+        "knowledge"
+      ],
+      "matched": [
+        "vision",
+        "knowledge"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 3.17,
+      "answer_chars": 546
+    },
+    {
+      "question": "Who must be in the car with me when I drive with a G1 licence?",
+      "expected_any_of": [
+        "four years",
+        "4 years",
+        "accompanying driver"
+      ],
+      "matched": [
+        "four years",
+        "accompanying driver"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.43,
+      "answer_chars": 490
+    },
+    {
+      "question": "Can I drive at night with a G1 licence?",
+      "expected_any_of": [
+        "midnight",
+        "5 a.m"
+      ],
+      "matched": [
+        "midnight",
+        "5 a.m"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.3,
+      "answer_chars": 346
+    },
+    {
+      "question": "How much alcohol can a G1 driver have in their system?",
+      "expected_any_of": [
+        "zero",
+        "no alcohol",
+        "must not have any alcohol"
+      ],
+      "matched": [
+        "zero",
+        "no alcohol"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.48,
+      "answer_chars": 232
+    },
+    {
+      "question": "Which highways can a G1 driver not drive on?",
+      "expected_any_of": [
+        "400"
+      ],
+      "matched": [
+        "400"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.42,
+      "answer_chars": 522
+    },
+    {
+      "question": "How long do I have to wait at G1 before I can take the G2 road test?",
+      "expected_any_of": [
+        "12 months",
+        "eight months",
+        "8 months"
+      ],
+      "matched": [
+        "12 months"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.22,
+      "answer_chars": 340
+    },
+    {
+      "question": "What licence class do I need to drive a car, van or small truck?",
+      "expected_any_of": [
+        "class g"
+      ],
+      "matched": [
+        "class g"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.97,
+      "answer_chars": 246
+    },
+    {
+      "question": "What licence class do I need for a motorcycle?",
+      "expected_any_of": [
+        "class m"
+      ],
+      "matched": [
+        "class m"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.13,
+      "answer_chars": 385
+    },
+    {
+      "question": "I just moved to Ontario. How long can I drive on my licence from another province?",
+      "expected_any_of": [
+        "60 days"
+      ],
+      "matched": [
+        "60 days"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.25,
+      "answer_chars": 388
+    },
+    {
+      "question": "What should I bring to my G1 knowledge test?",
+      "expected_any_of": [
+        "identification",
+        "fees",
+        "glasses"
+      ],
+      "matched": [
+        "identification",
+        "fees",
+        "glasses"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.02,
+      "answer_chars": 338
+    },
+    {
+      "question": "What is the speed limit in a city or town when it is not posted?",
+      "expected_any_of": [
+        "50 km/h",
+        "50km/h"
+      ],
+      "matched": [
+        "50 km/h"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.75,
+      "answer_chars": 230
+    },
+    {
+      "question": "How much space should I leave between my car and a cyclist when passing?",
+      "expected_any_of": [
+        "one metre",
+        "1 metre",
+        "one meter",
+        "1 meter"
+      ],
+      "matched": [
+        "one metre"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.97,
+      "answer_chars": 420
+    },
+    {
+      "question": "What does a flashing red traffic light mean?",
+      "expected_any_of": [
+        "stop"
+      ],
+      "matched": [],
+      "passed": false,
+      "sources": 3,
+      "latency_s": 1.55,
+      "answer_chars": 209
+    },
+    {
+      "question": "What must I do when a school bus has its red lights flashing?",
+      "expected_any_of": [
+        "stop",
+        "red"
+      ],
+      "matched": [
+        "stop",
+        "red"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.78,
+      "answer_chars": 308
+    },
+    {
+      "question": "How long is the graduated licensing system supposed to take from G1 to full G?",
+      "expected_any_of": [
+        "20 months",
+        "24 months",
+        "five years",
+        "5 years"
+      ],
+      "matched": [
+        "20 months"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 3.71,
+      "answer_chars": 741
+    },
+    {
+      "question": "Can a G2 driver have alcohol in their system?",
+      "expected_any_of": [
+        "zero",
+        "no alcohol"
+      ],
+      "matched": [
+        "zero"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.78,
+      "answer_chars": 305
+    },
+    {
+      "question": "What is the accompanying driver's blood alcohol limit when sitting with a G1 driver?",
+      "expected_any_of": [
+        "0.05",
+        ".05",
+        "less than .05"
+      ],
+      "matched": [
+        "0.05",
+        ".05"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.95,
+      "answer_chars": 386
+    },
+    {
+      "question": "Do I need insurance to drive in Ontario?",
+      "expected_any_of": [
+        "insurance"
+      ],
+      "matched": [
+        "insurance"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.91,
+      "answer_chars": 378
+    },
+    {
+      "question": "What should I do if I am feeling too tired to drive?",
+      "expected_any_of": [
+        "stop",
+        "rest",
+        "pull over"
+      ],
+      "matched": [
+        "rest"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.97,
+      "answer_chars": 446
+    },
+    {
+      "question": "What does a diamond-shaped sign mean?",
+      "expected_any_of": [
+        "warning",
+        "hazard"
+      ],
+      "matched": [],
+      "passed": false,
+      "sources": 3,
+      "latency_s": 1.26,
+      "answer_chars": 234
+    },
+    {
+      "question": "When do I need to renew my driver's licence?",
+      "expected_any_of": [
+        "renew",
+        "expiry",
+        "expires"
+      ],
+      "matched": [
+        "renew"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 1.49,
+      "answer_chars": 316
+    },
+    {
+      "question": "What happens if I fail the G1 knowledge test?",
+      "expected_any_of": [
+        "retake",
+        "rewrite",
+        "take the test again",
+        "try again"
+      ],
+      "matched": [
+        "retake"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.72,
+      "answer_chars": 479
+    },
+    {
+      "question": "How do I book a road test in Ontario?",
+      "expected_any_of": [
+        "drivetest",
+        "appointment",
+        "book"
+      ],
+      "matched": [
+        "drivetest",
+        "appointment",
+        "book"
+      ],
+      "passed": true,
+      "sources": 3,
+      "latency_s": 2.5,
+      "answer_chars": 541
+    }
+  ]
+}
