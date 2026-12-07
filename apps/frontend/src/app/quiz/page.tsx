@@ -2,11 +2,13 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import SignImage from '../../components/SignImage'
 
 interface QuizQuestion {
   question: string
   options: string[]
   topic: string
+  sign?: string | null
 }
 
 interface QuizResult {
@@ -18,6 +20,23 @@ interface QuizResult {
   explanation: string
   source: string
   topic: string
+  sign?: string | null
+}
+
+function getLearnerId(): string {
+  try {
+    let id = window.localStorage.getItem('askmto-learner')
+    if (!id) {
+      id =
+        typeof window.crypto?.randomUUID === 'function'
+          ? window.crypto.randomUUID()
+          : `learner-${Date.now()}-${Math.floor(Math.random() * 1e9)}`
+      window.localStorage.setItem('askmto-learner', id)
+    }
+    return id
+  } catch {
+    return `learner-${Date.now()}`
+  }
 }
 
 type Stage = 'idle' | 'loading' | 'taking' | 'scored' | 'error'
@@ -37,6 +56,7 @@ export default function QuizPage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [lastScore, setLastScore] = useState<string | null>(null)
   const [bestPct, setBestPct] = useState<number | null>(null)
+  const [planDay, setPlanDay] = useState<number | null>(null)
 
   useEffect(() => {
     try {
@@ -50,6 +70,8 @@ export default function QuizPage() {
     // as /quiz?autostart=1&count=10&topics=Sharing the road
     try {
       const params = new URLSearchParams(window.location.search)
+      const pd = Number(params.get('plan_day'))
+      if (Number.isFinite(pd) && pd > 0) setPlanDay(pd)
       if (params.get('autostart') === '1') {
         const c = Number(params.get('count'))
         const t = params.get('topics')
@@ -110,10 +132,11 @@ export default function QuizPage() {
   const submitQuiz = async () => {
     setStage('loading')
     try {
+      const learnerId = getLearnerId()
       const res = await fetch(`${API_URL}/quiz/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quiz_id: quizId, answers }),
+        body: JSON.stringify({ quiz_id: quizId, answers, learner_id: learnerId }),
       })
       if (!res.ok) throw new Error('submit failed')
       const data = await res.json()
@@ -121,6 +144,21 @@ export default function QuizPage() {
       setResults(data.results)
       rememberScore(data.score, data.total)
       setStage('scored')
+      if (planDay !== null) {
+        try {
+          await fetch(`${API_URL}/study-plan/progress`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              learner_id: learnerId,
+              day: planDay,
+              score_percent: Math.round((data.score / data.total) * 100),
+            }),
+          })
+        } catch {
+          // Plan progress is best-effort; the scored screen already shows.
+        }
+      }
     } catch {
       setErrorMsg('Could not score your test. Please start a new one.')
       setStage('error')
@@ -281,6 +319,11 @@ export default function QuizPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
                   {q.topic}
                 </p>
+                {q.sign && (
+                  <div className="flex justify-center mb-3">
+                    <SignImage signKey={q.sign} />
+                  </div>
+                )}
                 <p className="text-sm font-medium text-gray-900 mb-3">
                   {qi + 1}. {q.question}
                 </p>
@@ -415,6 +458,11 @@ export default function QuizPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
                   {r.topic}
                 </p>
+                {r.sign && (
+                  <div className="flex justify-center mb-3">
+                    <SignImage signKey={r.sign} />
+                  </div>
+                )}
                 <p className="text-sm font-medium text-gray-900 mb-3">
                   {ri + 1}. {r.question}
                 </p>
