@@ -365,6 +365,47 @@ export default function Home() {
         ])
         return
       }
+      // Router agent: when a message looks like a quiz or readiness
+      // request, the /agent router classifies it; quiz and readiness
+      // divert to the practice test page with the router's slots.
+      // Plain questions skip this and keep the streaming flow below.
+      if (/\b(quiz|practice|mock|drill|test me|am i ready|ready to book|readiness)\b/i.test(outgoing)) {
+        try {
+          const rres = await fetch(`${apiUrl}/agent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: outgoing, language: lang }),
+          })
+          if (rres.ok) {
+            const rdata = await rres.json()
+            if (rdata.tool === 'quiz' || rdata.tool === 'readiness') {
+              const rCount = rdata.decision?.count ?? (rdata.tool === 'readiness' ? 10 : 5)
+              const rTopic = rdata.decision?.topic as string | null
+              const qs = new URLSearchParams({ autostart: '1', count: String(rCount) })
+              if (rTopic) qs.set('topics', rTopic)
+              setMessages(prev => [
+                ...prev,
+                {
+                  id: (Date.now() + 1).toString(),
+                  text:
+                    rdata.tool === 'readiness'
+                      ? 'Let us find out. I have set up a 10-question mock test across every topic; 80% or better means you are ready to book.'
+                      : 'Starting your practice test now.',
+                  isUser: false,
+                  timestamp: new Date(),
+                },
+              ])
+              setTimeout(() => {
+                window.location.href = `/quiz?${qs.toString()}`
+              }, 900)
+              return
+            }
+          }
+        } catch {
+          // The router is an enhancement; fall through to the answer.
+        }
+      }
+
       // Send the recent conversation so follow-ups ("I thought it was 15")
       // are understood in context. The greeting (id '1') is excluded.
       const history = messages
