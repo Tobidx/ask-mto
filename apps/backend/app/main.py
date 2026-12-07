@@ -1,6 +1,7 @@
 """
 Configuration settings for the Ask MTO application.
 """
+import json
 import os
 import random
 import re
@@ -10,6 +11,7 @@ import yaml
 from threading import Lock, Thread
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
 from dotenv import load_dotenv
@@ -89,6 +91,9 @@ class RAGComponents:
         self.answer_chain = None
         self.quiz_chain = None
         self.retriever = None
+        self.stream_llm = None
+        self.qa_prompt = None
+        self.answer_prompt = None
 
     @classmethod
     def get_instance(cls):
@@ -144,6 +149,7 @@ class RAGComponents:
                 return_source_documents=True,
                 chain_type_kwargs={"prompt": prompt}
             )
+            self.qa_prompt = prompt
             print("   -> RetrievalQA chain built.")
 
             # 3. Build fallback chain
@@ -215,6 +221,11 @@ Your answer:"""
             self.answer_chain = LLMChain(
                 llm=ChatOpenAI(model="gpt-4o-mini", temperature=0, openai_api_key=OPENAI_API_KEY),
                 prompt=answer_prompt
+            )
+            self.answer_prompt = answer_prompt
+            self.stream_llm = ChatOpenAI(
+                model="gpt-4o-mini", temperature=0, streaming=True,
+                openai_api_key=OPENAI_API_KEY,
             )
             print("   -> Conversational answer chain built.")
 
@@ -511,6 +522,84 @@ async def ask_question(query: Question):
     if not is_followup:
         _answer_cache[cache_key] = payload
     return payload
+
+@app.post("/ask/stream")
+async def ask_question_stream(query: Question):
+    """Streaming version of /ask: server-sent events.
+
+    Emits {"type": "token", "text": ...} events as the answer is
+    generated, then one {"type": "done", "sources": [...]} event.
+    Same retrieval, prompts and grounding as /ask; only delivery differs.
+    """
+    rag = RAGComponents.get_instance()
+    question = query.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question is required")
+
+    history_text = ""
+    enhanced_question = question
+    if query.history:
+        history_text = "\n".join(
+            f"{'User' if h.get('role') == 'user' else 'Assistant'}: {h.get('text', '')[:300]}"
+            for h in query.history[-6:]
+        )
+        try:
+            enhanced_question = rag.condense_chain.predict(
+                history=history_text, question=question
+            ).strip() or question
+        except Exception as e:
+            print(f"⚠️ Condense failed (stream), using raw question: {e}")
+            enhanced_question = question
+
+    is_followup = bool(query.history)
+    cache_key = question.lower()
+    if not is_followup and cache_key in _answer_cache:
+        cached = _answer_cache[cache_key]
+
+        def cached_events():
+            yield f"data: {json.dumps({'type': 'token', 'text': cached['answer']})}\n\n"
+            yield f"data: {json.dumps({'type': 'done', 'sources': cached['sources']})}\n\n"
+
+        return StreamingResponse(
+            cached_events(), media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    try:
+        docs = rag.retriever.invoke(enhanced_question)
+    except Exception:
+        docs = rag.retriever.get_relevant_documents(enhanced_question)
+    context_text = "\n\n".join(d.page_content for d in docs)
+    sources = [clean_excerpt(d.page_content) for d in docs[:3]]
+
+    if query.history:
+        prompt_text = rag.answer_prompt.format(
+            context=context_text, history=history_text, question=question
+        )
+    else:
+        prompt_text = rag.qa_prompt.format(context=context_text, question=enhanced_question)
+
+    def events():
+        full = ""
+        try:
+            for chunk in rag.stream_llm.stream(prompt_text):
+                piece = chunk.content or ""
+                if piece:
+                    full += piece
+                    yield f"data: {json.dumps({'type': 'token', 'text': piece})}\n\n"
+        except Exception as e:
+            print(f"⚠️ Streaming generation failed: {e}")
+            yield f"data: {json.dumps({'type': 'error', 'message': 'Generation failed'})}\n\n"
+            return
+        if not is_followup and full:
+            _answer_cache[cache_key] = {"answer": full, "sources": sources}
+        yield f"data: {json.dumps({'type': 'done', 'sources': sources})}\n\n"
+
+    return StreamingResponse(
+        events(), media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
 
 @app.post("/clear-context")
 async def clear_context():
