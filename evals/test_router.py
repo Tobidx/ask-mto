@@ -99,4 +99,22 @@ assert _parse_route('{"count": 3}') is None
 assert _parse_route('[1,2]') is None
 assert _parse_route('') is None
 
-print("router tests: 14/14 passed")
+# 15. Study plan requests route to the plan tool with the days slot
+llm = FakeLLM(['{"tool": "plan", "count": null, "topic": null, "days": 10}'])
+r = route_message(llm, "Make me a study plan for the next 10 days", topics=TOPICS)
+assert r["tool"] == "plan" and r["days"] == 10, r
+
+# 16. Plan days fall back to the message text, including word numbers
+llm = FakeLLM(['{"tool": "plan", "count": null, "topic": null, "days": null}'])
+r = route_message(llm, "I want a two week study plan", topics=TOPICS)
+assert r["tool"] == "plan" and r["days"] == 14, r
+
+# 17. Plan days clamp to 30 and default to None when unstated
+llm = FakeLLM(['{"tool": "plan", "count": null, "topic": null, "days": 90}'])
+r = route_message(llm, "Study plan please", topics=TOPICS)
+assert r["days"] == 30, r
+llm = FakeLLM(['{"tool": "plan", "count": null, "topic": null, "days": null}'])
+r = route_message(llm, "Study plan please", topics=TOPICS)
+assert r["days"] is None, r
+
+print("router tests: 17/17 passed")
