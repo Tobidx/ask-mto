@@ -257,11 +257,12 @@ Your answer:"""
             # 6. Build quiz generation chain (G1 practice test)
             print("   -> Building quiz chain...")
             quiz_prompt = PromptTemplate(
-                input_variables=["context", "topic"],
+                input_variables=["context", "topic", "angle"],
                 template="""
 You write practice questions for the Ontario G1 knowledge test, based ONLY on the handbook context below.
 
 Write ONE multiple-choice question on the topic "{topic}" that can be answered from the context alone.
+Angle for this question: {angle}
 Rules:
 - Exactly 4 options. Exactly one is correct. The other three must be plausible but clearly wrong to someone who studied the handbook.
 - The correct option must be directly supported by the context. Do not invent numbers, limits or rules.
@@ -581,15 +582,36 @@ async def create_quiz(req: QuizRequest):
             continue  # covered by a bank question
         llm_topics.append(t)
 
-    def build_one(topic_pair):
+    # Generation angles: parallel calls for the same topic otherwise
+    # converge on the same obvious question. Each call gets a different
+    # angle and a rotated window of the retrieved passages, so a quiz
+    # covers the topic instead of repeating its most famous rule.
+    angles = [
+        "Ask about a specific number, limit or distance in the context.",
+        "Ask about what a driver must do in a concrete situation.",
+        "Ask about a prohibition: what the driver must NOT do.",
+        "Ask about a definition or meaning of a term in the context.",
+        "Ask about a consequence, penalty or what happens if a rule is broken.",
+        "Ask about an exception or a special case in the context.",
+        "Ask about the correct order of steps or procedure.",
+        "Ask about who has the right of way or priority in the situation.",
+    ]
+
+    def build_one(job):
+        topic_pair, salt = job
         topic_name, topic_query = topic_pair
         try:
             docs = rag.retriever.invoke(topic_query)
         except Exception:
             docs = rag.retriever.get_relevant_documents(topic_query)
+        if docs:
+            shift = salt % len(docs)
+            docs = docs[shift:] + docs[:shift]
         context_text = "\n\n".join(d.page_content for d in docs[:3])[:3000]
         try:
-            raw = rag.quiz_chain.predict(context=context_text, topic=topic_name)
+            raw = rag.quiz_chain.predict(
+                context=context_text, topic=topic_name,
+                angle=angles[salt % len(angles)])
         except Exception as e:
             print(f"⚠️ Quiz generation failed for {topic_name}: {e}")
             return None
@@ -602,8 +624,9 @@ async def create_quiz(req: QuizRequest):
         return item
 
     with ThreadPoolExecutor(max_workers=5) as pool:
-        generated = [it for it in pool.map(build_one, llm_topics)
-                     if it is not None]
+        generated = [it for it in pool.map(
+            build_one, [(t, i) for i, t in enumerate(llm_topics)])
+            if it is not None]
     # Drop duplicate and near-duplicate questions (reworded repeats of
     # the same idea), which topic cycling can produce. Top-up rounds
     # below regenerate any remaining deficit.
@@ -624,8 +647,12 @@ async def create_quiz(req: QuizRequest):
             random.shuffle(pool)
             extra_topics.extend(pool)
         extra_topics = extra_topics[:deficit]
+        salt_base = len(llm_topics) + attempts * 13
         with ThreadPoolExecutor(max_workers=5) as pool:
-            more = [it for it in pool.map(build_one, extra_topics) if it is not None]
+            more = [it for it in pool.map(
+                build_one,
+                [(t, salt_base + i) for i, t in enumerate(extra_topics)])
+                if it is not None]
         for it in more:
             if not _is_duplicate(it, items):
                 items.append(it)
