@@ -5,13 +5,13 @@
 :root {
   /* Ask MTO design system: Ontario road signage.
      Sign green, caution yellow, asphalt, handbook paper. */
-  --sign: #00674c;
-  --sign-deep: #004f3a;
+  --sign: #00563e;
+  --sign-deep: #003d2b;
   --caution: #ffb81c;
   --asphalt: #1d1f22;
-  --paper: #f6f1e7;
-  --paper-line: #e3dac4;
-  --background: #f6f1e7;
+  --paper: #efe7d2;
+  --paper-line: #d8cba6;
+  --background: #efe7d2;
   --foreground: #1d1f22;
 }
 
