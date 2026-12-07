@@ -532,8 +532,10 @@ def _is_duplicate(item, kept) -> bool:
             if item.get("sign") != other.get("sign"):
                 continue
             return True  # same sign asked twice
-        if item.get("topic") != other.get("topic"):
-            continue
+        # Compare across ALL topics, not just the item's own: the same
+        # question gets generated for two different topic slots (the
+        # angle system drifts), and a same-topic-only check lets the
+        # exact repeat through.
         other_tokens = _question_tokens(other["question"])
         if not tokens or not other_tokens:
             continue
