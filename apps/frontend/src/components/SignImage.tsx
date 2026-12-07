@@ -148,6 +148,33 @@ const SIGNS: Record<string, React.ReactNode> = {
       <circle cx="50" cy="61" r="4.6" fill="#2E9E4F" />
     </Diamond>
   ),
+  no_left_turn: (
+    <>
+      <rect x="10" y="10" width="80" height="80" rx="6" fill="#FFFFFF" stroke="#1D1F22" strokeWidth="3" />
+      <path d="M64 74 L64 50 Q64 38 52 38 L40 38" fill="none" stroke="#1D1F22" strokeWidth="7" />
+      <polygon points="40,38 52,30 52,46" fill="#1D1F22" transform="translate(-6 0)" />
+      <circle cx="50" cy="50" r="35" fill="none" stroke="#C8102E" strokeWidth="6" />
+      <line x1="25" y1="75" x2="75" y2="25" stroke="#C8102E" strokeWidth="6" />
+    </>
+  ),
+  no_right_turn: (
+    <>
+      <rect x="10" y="10" width="80" height="80" rx="6" fill="#FFFFFF" stroke="#1D1F22" strokeWidth="3" />
+      <path d="M36 74 L36 50 Q36 38 48 38 L60 38" fill="none" stroke="#1D1F22" strokeWidth="7" />
+      <polygon points="60,38 48,30 48,46" fill="#1D1F22" transform="translate(6 0)" />
+      <circle cx="50" cy="50" r="35" fill="none" stroke="#C8102E" strokeWidth="6" />
+      <line x1="25" y1="75" x2="75" y2="25" stroke="#C8102E" strokeWidth="6" />
+    </>
+  ),
+  no_u_turn: (
+    <>
+      <rect x="10" y="10" width="80" height="80" rx="6" fill="#FFFFFF" stroke="#1D1F22" strokeWidth="3" />
+      <path d="M38 80 L38 42 Q38 30 50 30 Q62 30 62 42 L62 58" fill="none" stroke="#1D1F22" strokeWidth="7" />
+      <polygon points="62,70 53,56 71,56" fill="#1D1F22" />
+      <circle cx="50" cy="50" r="35" fill="none" stroke="#C8102E" strokeWidth="6" />
+      <line x1="25" y1="75" x2="75" y2="25" stroke="#C8102E" strokeWidth="6" />
+    </>
+  ),
   traffic_light: (
     <>
       <rect x="36" y="6" width="28" height="66" rx="7" fill="#1D1F22" />
