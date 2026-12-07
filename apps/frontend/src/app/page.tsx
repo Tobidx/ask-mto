@@ -13,6 +13,45 @@ interface Message {
   image?: string
 }
 
+type Lang = 'en' | 'fr'
+
+const STRINGS: Record<Lang, Record<string, string>> = {
+  en: {
+    subtitle: "Ontario Driver's Licensing Assistant",
+    greeting:
+      "Hello! I'm your MTO Assistant. Ask me anything about Ontario driver's licensing, including G1 and G2 requirements.",
+    placeholder: 'Ask about G1/G2 licensing, road tests, requirements...',
+    send: 'Send',
+    signPhoto: 'Sign photo',
+    searching: 'Searching the handbook...',
+    sources: "Sources from the Driver's Handbook",
+    footer:
+      "Answers grounded in the Official MTO Driver's Handbook, with sources on every answer",
+    quiz: 'G1 Practice Test',
+    error: 'Sorry, I encountered an error. Please try again in a moment.',
+    attached: 'Sign photo attached. Add a question, or just press Send.',
+    remove: 'Remove',
+    defaultImageQ: 'What does this sign mean?',
+  },
+  fr: {
+    subtitle: "Assistant pour le permis de conduire de l'Ontario",
+    greeting:
+      "Bonjour! Je suis votre assistant MTO. Posez-moi vos questions sur le permis de conduire de l'Ontario, y compris les exigences G1 et G2.",
+    placeholder: 'Posez une question sur les permis G1/G2, les examens, les exigences...',
+    send: 'Envoyer',
+    signPhoto: 'Photo du panneau',
+    searching: 'Recherche dans le manuel...',
+    sources: "Sources du Guide de l'automobiliste",
+    footer:
+      "Réponses fondées sur le Guide officiel de l'automobiliste de l'Ontario, avec les sources pour chaque réponse",
+    quiz: 'Test pratique G1',
+    error: "Désolé, une erreur s'est produite. Veuillez réessayer dans un moment.",
+    attached: 'Photo du panneau jointe. Ajoutez une question, ou appuyez simplement sur Envoyer.',
+    remove: 'Retirer',
+    defaultImageQ: 'Que signifie ce panneau?',
+  },
+}
+
 const markdownComponents = {
   p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
     <p className="text-sm leading-relaxed mb-2 last:mb-0" {...props} />
@@ -67,7 +106,25 @@ export default function Home() {
   }
   const [isLoading, setIsLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [lang, setLang] = useState<Lang>('en')
+  const t = STRINGS[lang]
   const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem('askmto-lang')
+    if (saved === 'fr' || saved === 'en') setLang(saved)
+  }, [])
+
+  const switchLang = (next: Lang) => {
+    setLang(next)
+    window.localStorage.setItem('askmto-lang', next)
+    // If the conversation is still just the greeting, swap its language too.
+    setMessages(prev =>
+      prev.length === 1 && prev[0].id === '1'
+        ? [{ ...prev[0], text: STRINGS[next].greeting }]
+        : prev
+    )
+  }
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -87,7 +144,7 @@ export default function Home() {
     const imageToSend = pendingImage
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputText || (imageToSend ? 'What does this sign mean?' : ''),
+      text: inputText || (imageToSend ? t.defaultImageQ : ''),
       isUser: true,
       timestamp: new Date(),
       image: imageToSend ?? undefined
@@ -109,6 +166,7 @@ export default function Home() {
           body: JSON.stringify({
             image: imageToSend,
             question: inputText.trim() || undefined,
+            language: lang,
           }),
         })
         if (!res.ok) throw new Error('Image request failed')
@@ -136,7 +194,7 @@ export default function Home() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ question: inputText, history }),
+        body: JSON.stringify({ question: inputText, history, language: lang }),
       })
 
       if (!response.ok || !response.body) {
@@ -196,7 +254,7 @@ export default function Home() {
       console.error('Error:', error)
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: 'Sorry, I encountered an error. Please try again in a moment.',
+        text: t.error,
         isUser: false,
         timestamp: new Date()
       }
@@ -243,15 +301,30 @@ export default function Home() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-gray-900">Ask MTO</h1>
-              <p className="text-sm text-gray-600">Ontario Driver&apos;s Licensing Assistant</p>
+              <p className="text-sm text-gray-600">{t.subtitle}</p>
             </div>
           </div>
-          <Link
-            href="/quiz"
-            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
-          >
-            G1 Practice Test
-          </Link>
+          <div className="flex items-center gap-2">
+            <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+              {(['en', 'fr'] as Lang[]).map((l) => (
+                <button
+                  key={l}
+                  onClick={() => switchLang(l)}
+                  className={`px-3 py-2 text-sm font-medium ${
+                    lang === l ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  {l.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <Link
+              href="/quiz"
+              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+            >
+              {t.quiz}
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -290,7 +363,7 @@ export default function Home() {
                     {message.sources && message.sources.length > 0 && (
                       <details className="mt-3 pt-2 border-t border-gray-100">
                         <summary className="text-xs font-medium text-blue-600 cursor-pointer hover:text-blue-800">
-                          Sources from the Driver&apos;s Handbook ({message.sources.length})
+                          {t.sources} ({message.sources.length})
                         </summary>
                         <div className="mt-2 space-y-2">
                           {message.sources.map((source, idx) => (
@@ -339,7 +412,7 @@ export default function Home() {
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
                   </div>
-                  <span className="text-sm text-gray-600">Searching the handbook...</span>
+                  <span className="text-sm text-gray-600">{t.searching}</span>
                 </div>
               </div>
             </div>
@@ -360,13 +433,13 @@ export default function Home() {
                 className="h-14 w-auto rounded-md border border-gray-200"
               />
               <p className="text-sm text-gray-600 flex-1">
-                Sign photo attached. Add a question, or just press Send.
+                {t.attached}
               </p>
               <button
                 onClick={() => setPendingImage(null)}
                 className="text-sm text-gray-500 hover:text-gray-800"
               >
-                Remove
+                {t.remove}
               </button>
             </div>
           )}
@@ -384,14 +457,14 @@ export default function Home() {
               title="Upload a photo of a road sign"
               className="px-4 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50 transition-colors text-sm font-medium"
             >
-              Sign photo
+              {t.signPhoto}
             </button>
             <div className="flex-1 relative">
               <textarea
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Ask about G1/G2 licensing, road tests, requirements..."
+                placeholder={t.placeholder}
                 className="w-full px-4 py-3 border border-gray-300 bg-white text-gray-900 placeholder-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                 rows={1}
                 disabled={isLoading}
@@ -402,11 +475,11 @@ export default function Home() {
               disabled={(!inputText.trim() && !pendingImage) || isLoading}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              Send
+              {t.send}
             </button>
           </div>
           <p className="text-xs text-gray-500 mt-2 text-center">
-            Answers grounded in the Official MTO Driver&apos;s Handbook, with sources on every answer
+            {t.footer}
           </p>
         </div>
       </div>
