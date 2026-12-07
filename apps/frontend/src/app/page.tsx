@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import ReactMarkdown from 'react-markdown'
+import Link from 'next/link'
 
 interface Message {
   id: string
@@ -164,6 +165,12 @@ export default function Home() {
               <p className="text-sm text-gray-600">Ontario Driver&apos;s Licensing Assistant</p>
             </div>
           </div>
+          <Link
+            href="/quiz"
+            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+          >
+            G1 Practice Test
+          </Link>
         </div>
       </header>
 
