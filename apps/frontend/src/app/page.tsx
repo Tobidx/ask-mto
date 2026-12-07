@@ -482,7 +482,7 @@ export default function Home() {
               <div className="flex items-center gap-3">
                 <LogoMark />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9px] sm:text-[10px] font-bold tracking-[0.22em] text-[#FFB81C] uppercase leading-none">
+                  <p className="text-[8.5px] sm:text-[10px] font-bold tracking-[0.16em] sm:tracking-[0.22em] text-[#FFB81C] uppercase leading-none whitespace-nowrap">
                     Ontario · Driver&apos;s Handbook
                   </p>
                   <h1 className="font-display text-[22px] sm:text-2xl font-black uppercase text-white leading-tight truncate">
@@ -526,28 +526,28 @@ export default function Home() {
       </header>
 
       {/* Chat Messages */}
-      <div className="flex-1 max-w-4xl mx-auto w-full px-3 sm:px-4 py-5 sm:py-6 overflow-y-auto">
+      <div className="flex-1 max-w-4xl mx-auto w-full px-3 sm:px-4 pt-5 sm:pt-6 pb-36 sm:pb-28 overflow-y-auto">
         <div className="space-y-4">
           {messages.length === 1 && !isLoading && (
-            <div className="rise-in sign-panel sign-panel-dark bg-[#FFB81C] shadow-lg shadow-[#FFB81C]/30">
-              <div className="sign-inner px-5 sm:px-7 py-5 sm:py-6">
-                <p className="text-[10px] font-bold tracking-[0.22em] text-[#1D1F22]/60 uppercase">
+            <div className="rise-in sign-panel bg-[#1D1F22] shadow-lg shadow-[#1D1F22]/30">
+              <div className="sign-inner px-5 sm:px-6 py-4 sm:py-5" style={{ borderColor: '#FFB81C' }}>
+                <p className="text-[9px] sm:text-[10px] font-bold tracking-[0.22em] text-[#FFB81C] uppercase">
                   G1 · G2 · Road Tests
                 </p>
-                <h2 className="font-display text-2xl sm:text-[28px] font-black uppercase text-[#1D1F22] leading-tight mt-1">
+                <h2 className="font-display text-[21px] sm:text-2xl font-black uppercase text-white leading-tight mt-1">
                   {lang === 'fr' ? 'Prêt pour votre permis?' : 'Ready for your licence?'}
                 </h2>
-                <p className="text-sm sm:text-[15px] text-[#1D1F22]/75 mt-1.5 max-w-md leading-relaxed font-medium">
+                <p className="text-[13px] sm:text-sm text-white/70 mt-1 max-w-md leading-relaxed font-medium">
                   {lang === 'fr'
                     ? "Réponses tirées du Guide officiel de l'automobiliste, un test pratique G1, et l'aide par photo pour les panneaux."
                     : 'Answers from the Official Driver’s Handbook, a G1 practice test, and photo help for road signs.'}
                 </p>
-                <div className="flex flex-wrap gap-1.5 mt-4">
+                <div className="flex flex-wrap gap-1.5 mt-3">
                   {(lang === 'fr'
                     ? ['Guide officiel', 'Test pratique', 'Photo de panneau', 'Voix', 'EN / FR']
                     : ['Handbook-grounded', 'Practice test', 'Sign photos', 'Voice', 'EN / FR']
                   ).map((pill) => (
-                    <span key={pill} className="px-2.5 py-1 rounded-md border-2 border-[#1D1F22]/55 text-[#1D1F22] text-[11px] sm:text-xs font-display font-bold uppercase tracking-wide">
+                    <span key={pill} className="px-2 py-0.5 rounded-md border border-white/35 text-white/85 text-[10px] sm:text-[11px] font-display font-bold uppercase tracking-wide">
                       {pill}
                     </span>
                   ))}
