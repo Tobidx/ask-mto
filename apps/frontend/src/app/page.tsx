@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
+import ReactMarkdown from 'react-markdown'
 
 interface Message {
   id: string
@@ -13,6 +14,33 @@ interface Message {
 interface ApiResponse {
   answer: string
   sources: string[]
+}
+
+const markdownComponents = {
+  p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
+    <p className="text-sm leading-relaxed mb-2 last:mb-0" {...props} />
+  ),
+  h1: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
+    <h3 className="text-sm font-semibold mt-3 mb-1 first:mt-0" {...props} />
+  ),
+  h2: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
+    <h3 className="text-sm font-semibold mt-3 mb-1 first:mt-0" {...props} />
+  ),
+  h3: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
+    <h3 className="text-sm font-semibold mt-3 mb-1 first:mt-0" {...props} />
+  ),
+  ul: (props: React.HTMLAttributes<HTMLUListElement>) => (
+    <ul className="list-disc pl-5 mb-2 last:mb-0 space-y-1" {...props} />
+  ),
+  ol: (props: React.OlHTMLAttributes<HTMLOListElement>) => (
+    <ol className="list-decimal pl-5 mb-2 last:mb-0 space-y-1" {...props} />
+  ),
+  li: (props: React.LiHTMLAttributes<HTMLLIElement>) => (
+    <li className="text-sm leading-relaxed" {...props} />
+  ),
+  strong: (props: React.HTMLAttributes<HTMLElement>) => (
+    <strong className="font-semibold" {...props} />
+  ),
 }
 
 export default function Home() {
@@ -56,7 +84,7 @@ export default function Home() {
     setIsLoading(true)
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://ask-mto.up.railway.app'
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://mindful-spontaneity-production-f5117311.up.railway.app'
       const response = await fetch(`${apiUrl}/ask`, {
         method: 'POST',
         headers: {
@@ -70,7 +98,7 @@ export default function Home() {
       }
 
       const data: ApiResponse = await response.json()
-      
+
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
         text: data.answer,
@@ -142,27 +170,52 @@ export default function Home() {
               className={`flex ${message.isUser ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                className={`px-4 py-3 rounded-lg ${
                   message.isUser
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white text-gray-800 shadow-sm border border-gray-200'
+                    ? 'max-w-xs lg:max-w-md bg-blue-600 text-white'
+                    : 'max-w-md lg:max-w-2xl bg-white text-gray-800 shadow-sm border border-gray-200'
                 }`}
               >
-                <p className="text-sm">{message.text}</p>
+                {message.isUser ? (
+                  <p className="text-sm">{message.text}</p>
+                ) : (
+                  <div>
+                    <ReactMarkdown components={markdownComponents}>
+                      {message.text}
+                    </ReactMarkdown>
+                    {message.sources && message.sources.length > 0 && (
+                      <details className="mt-3 pt-2 border-t border-gray-100">
+                        <summary className="text-xs text-blue-600 cursor-pointer hover:text-blue-800">
+                          Sources from the Driver&apos;s Handbook ({message.sources.length})
+                        </summary>
+                        <div className="mt-2 space-y-2">
+                          {message.sources.map((source, idx) => (
+                            <p
+                              key={idx}
+                              className="text-xs text-gray-500 leading-relaxed border-l-2 border-gray-200 pl-2"
+                            >
+                              {source.length > 400 ? `${source.slice(0, 400)}...` : source}
+                            </p>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                )}
                 <p className={`text-xs mt-1 ${
                   message.isUser ? 'text-blue-100' : 'text-gray-500'
                 }`}>
-                  {mounted ? message.timestamp.toLocaleTimeString('en-US', { 
-                    hour12: true, 
-                    hour: 'numeric', 
-                    minute: '2-digit', 
-                    second: '2-digit' 
+                  {mounted ? message.timestamp.toLocaleTimeString('en-US', {
+                    hour12: true,
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    second: '2-digit'
                   }) : message.timestamp.toLocaleTimeString()}
                 </p>
               </div>
             </div>
           ))}
-          
+
           {isLoading && (
             <div className="flex justify-start">
               <div className="bg-white text-gray-800 shadow-sm border border-gray-200 max-w-xs lg:max-w-md px-4 py-2 rounded-lg">
@@ -172,7 +225,7 @@ export default function Home() {
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
                   </div>
-                  <span className="text-sm text-gray-600">Thinking...</span>
+                  <span className="text-sm text-gray-600">Searching the handbook...</span>
                 </div>
               </div>
             </div>
@@ -205,7 +258,7 @@ export default function Home() {
             </button>
           </div>
           <p className="text-xs text-gray-500 mt-2 text-center">
-            Powered by enhanced OCR + TF-IDF analysis of the official MTO Driver&apos;s Handbook
+            Answers grounded in the Official MTO Driver&apos;s Handbook, with sources on every answer
           </p>
         </div>
       </div>
