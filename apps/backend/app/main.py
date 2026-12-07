@@ -747,7 +747,7 @@ async def ask_question(query: Question):
         "sources": [clean_excerpt(d.page_content) for d in docs[:3]],
         "verified": verified
     }
-    if not is_followup and query.language != "fr":
+    if not is_followup and query.language != "fr" and verified is not False:
         _answer_cache[cache_key] = payload
     return payload
 
@@ -831,7 +831,7 @@ async def ask_question_stream(query: Question):
             verdict = verify_answer(rag.direct_llm, question, full, docs)
             verified = verdict.get("supported")
             print(f"🔎 Verifier verdict (stream): supported={verified}")
-        if not is_followup and query.language != "fr" and full:
+        if not is_followup and query.language != "fr" and full and verified is not False:
             _answer_cache[cache_key] = {"answer": full, "sources": sources, "verified": verified}
         yield f"data: {json.dumps({'type': 'done', 'sources': sources, 'verified': verified})}\n\n"
 

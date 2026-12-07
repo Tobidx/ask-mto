@@ -51,6 +51,7 @@ A previous draft of this answer contained claims the handbook passages do not su
 
 Write a corrected answer that uses ONLY facts stated in the passages.
 Leave out anything the passages do not cover instead of guessing.
+The passages may state different rules for different people or licence classes (for example, a learner driver and their accompanying driver). Match every rule to the exact person and class the question asks about; never transfer a rule from one person or class to another.
 Keep the same structure as a normal answer (Direct answer / Key rules / Steps / Watch out, as relevant) and stay under 250 words.{language_instruction}"""
 
 
