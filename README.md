@@ -55,12 +55,14 @@ Latest run (2026-12-06, against the production backend):
 | Questions | 24 |
 | Passed | 24 (100%) |
 | Answers with sources | 100% |
-| Latency, average | 2.01s |
-| Latency, p95 | 2.60s |
+| Latency, average | 1.92s |
+| Latency, p95 | 2.52s |
 
 The eval has already earned its keep, twice. Its first run caught the app confidently answering that an accompanying driver's blood-alcohol limit is "zero" — wrong; the handbook says less than 0.05, and zero is the *G1 driver's* rule. Retrieval had not surfaced the right passage, so the model substituted a similar rule. Fixes: retrieval widened from k=5 to k=8 and an explicit no-rule-transfer grounding rule added to the prompt. The question now answers correctly.
 
 Its second lesson was a data problem, not a model problem: "What does a flashing red traffic light mean?" and "What does a diamond-shaped sign mean?" failed because the signs and signals content lives in images and tables in the handbook, so its OCR chunks were the weakest in the index and ranked below unrelated passages. The fix is a curated supplement (`apps/backend/app/supplement.json`): clean, verified passages for signs, signals and pavement markings, embedded at startup and merged into the live index. Both questions now pass, and the suite sits at 24/24. Chat answers also stream token by token over SSE (`/ask/stream`) so the wait feels shorter than the raw latency suggests.
+
+A second suite, `evals/full_qa.py`, covers the whole product surface: 32 production checks across answer behaviour (including prompt-injection resistance), conversation topic switches, SSE streaming, the full quiz lifecycle (generation, scoring, one-shot submission, 30-question tests, weak-topic drills), vision input validation, French answers, feedback, PWA assets, and concurrency. Latest full run: **32/32 passed**, alongside 5/5 scripted conversation checks (`evals/conversation_test.py`). The production test plan lives in [`TEST_PLAN.md`](TEST_PLAN.md).
 
 Planned: RAGAS scoring (faithfulness, answer relevancy, context precision) as eval v2; a stub already exists at `apps/backend/app/eval_ragas.py`.
 
