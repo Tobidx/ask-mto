@@ -92,12 +92,71 @@ SIGNS = [
 
 SIGN_TOPIC = "Traffic signals and signs"
 
+# Extra display-only entry: a traffic light is not a quiz-bank sign,
+# but learners ask to see one in chat ("show me a red light").
+SIGNS.append({
+    "key": "traffic_light", "name": "Traffic light", "quiz": False,
+    "meaning": "A red light means stop; green means go when the way is clear",
+    "fact": "A traffic light controls traffic at intersections: red means stop, yellow means stop if you can do so safely, and green means go when the way is clear. A flashing red light is treated like a stop sign.",
+})
+
+# Words learners use for each sign in chat, for "show me a picture of X".
+SIGN_KEYWORDS = {
+    "stop": ["stop sign"],
+    "yield": ["yield sign"],
+    "do_not_enter": ["do not enter", "no entry sign"],
+    "speed_limit_50": ["speed limit sign", "maximum speed sign", "speed sign"],
+    "no_parking": ["no parking sign", "no parking"],
+    "parking": ["parking sign"],
+    "one_way": ["one way sign", "one way"],
+    "keep_right": ["keep right sign", "keep right"],
+    "two_way_traffic": ["two way traffic sign", "two way traffic"],
+    "curve_ahead": ["curve sign", "curve ahead"],
+    "sharp_turn": ["sharp turn sign", "sharp turn"],
+    "winding_road": ["winding road sign", "winding road"],
+    "merge": ["merge sign"],
+    "traffic_signal_ahead": ["traffic signal ahead", "signal ahead sign"],
+    "stop_sign_ahead": ["stop sign ahead"],
+    "pedestrian_crossing": ["pedestrian crossing sign", "pedestrian crossing"],
+    "school_crossing": ["school crossing sign", "school crossing"],
+    "school_zone": ["school zone sign", "school zone"],
+    "deer_crossing": ["deer crossing", "deer sign"],
+    "slippery_when_wet": ["slippery sign", "slippery when wet"],
+    "hill_ahead": ["steep hill sign", "hill sign"],
+    "lane_ends": ["lane ends sign", "lane ends"],
+    "railway_crossing": ["railway crossing sign", "railway crossing",
+                         "crossbuck", "train crossing"],
+    "bicycle_crossing": ["bicycle crossing", "bike crossing", "bicycle sign"],
+    "traffic_light": ["traffic light", "red light", "green light",
+                      "yellow light", "traffic signal", "stoplight",
+                      "signal light"],
+}
+
+
+def find_sign(text):
+    """Best sign match for a piece of text, or None.
+
+    The longest matching keyword wins, so 'traffic signal ahead' beats
+    'traffic signal' and 'red light' beats 'one way' in the same text.
+    """
+    if not text:
+        return None
+    low = " " + text.lower().replace("-", " ") + " "
+    best, best_len = None, 0
+    for sign in SIGNS:
+        for kw in SIGN_KEYWORDS.get(sign["key"], []):
+            if f" {kw} " in low or low.strip().startswith(kw) or kw in low:
+                if len(kw) > best_len:
+                    best, best_len = sign, len(kw)
+    return best
+
 
 def build_sign_questions(count, rng=None):
     """Build up to `count` picture questions, each with a different sign."""
     rng = rng or random
-    picks = rng.sample(SIGNS, min(count, len(SIGNS)))
-    meanings = [s["meaning"] for s in SIGNS]
+    bank = [s for s in SIGNS if s.get("quiz", True)]
+    picks = rng.sample(bank, min(count, len(bank)))
+    meanings = [s["meaning"] for s in bank]
     items = []
     for sign in picks:
         distractors = rng.sample(

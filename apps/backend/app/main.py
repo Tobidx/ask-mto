@@ -1032,6 +1032,34 @@ async def agent_route(req: AgentRequest):
     """
     if not req.question and not req.image:
         raise HTTPException(status_code=400, detail="Question must not be empty.")
+    # "Show me a picture of X": if the message asks to see a sign or a
+    # traffic light, answer with the drawn tile for the sign named in
+    # the message or, for follow-ups ("show me a picture"), the most
+    # recent sign discussed. Deterministic; no LLM call needed.
+    if req.question and not req.image:
+        from app.signs import find_sign
+        low_q = req.question.lower()
+        wants_picture = re.search(
+            r"\b(show|picture|image|photo|pic|drawing|look like|looks like)\b",
+            low_q)
+        if wants_picture:
+            texts = [req.question] + [
+                m.get("text", "") for m in reversed(req.history or [])]
+            sign = None
+            for t in texts:
+                sign = find_sign(t)
+                if sign:
+                    break
+            if sign:
+                print(f"🖼️ Show-sign: {sign['key']}")
+                return {
+                    "tool": "show_sign",
+                    "decision": {"tool": "show_sign", "checked": True},
+                    "sign": sign["key"],
+                    "answer": f"Here is the {sign['name'].lower()}. "
+                              f"{sign['fact']}",
+                    "sources": [],
+                }
     rag = RAGComponents.get_instance()
     decision = route_message(
         rag.direct_llm, req.question or "",
