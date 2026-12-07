@@ -6,7 +6,7 @@ import re
 import time
 import uuid
 import yaml
-from threading import Lock
+from threading import Lock, Thread
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -190,12 +190,19 @@ conversation_context = {
     "last_answer": ""
 }
 
+# In-memory cache of answers to standalone (non-follow-up) questions.
+# Repeat questions, such as common G1 questions, return instantly and
+# do not pay another LLM call.
+_answer_cache: Dict[str, Any] = {}
+
 @app.on_event("startup")
 async def startup_event():
     print("🚀 FastAPI server is starting up...")
-    # Trigger loading components in background if you want to preload
-    # For now, we lazy load on first request.
-    # RAGComponents.get_instance()
+    # Preload the RAG components in a background thread so the first user
+    # question does not pay the full vectorstore + chain load time.
+    # get_instance() is lock-guarded, so a request arriving during the
+    # preload simply waits for the same single load.
+    Thread(target=RAGComponents.get_instance, daemon=True).start()
     print("✅ FastAPI server is ready to accept requests.")
 
 def clean_excerpt(text: str, limit: int = 280) -> str:
@@ -225,6 +232,12 @@ async def ask_question(query: Question):
     if any(word in query.question.lower() for word in ["what should i do then", "what should i do", "then what", "what then", "alternatives", "instead"]):
         if conversation_context["last_question"] and conversation_context["last_answer"]:
             enhanced_question = f"Previous question: {conversation_context['last_question']}\\nPrevious answer: {conversation_context['last_answer']}\\nFollow-up question: {query.question}"
+
+    # Cache lookup for standalone questions (follow-ups depend on context)
+    is_followup = enhanced_question != query.question
+    cache_key = query.question.strip().lower()
+    if not is_followup and cache_key in _answer_cache:
+        return _answer_cache[cache_key]
 
     # 2) Run RAG
     resp = rag.qa_chain({"query": enhanced_question})
@@ -264,10 +277,13 @@ async def ask_question(query: Question):
     )
 
     # 7) Return answer (and optional top-3 sources, cleaned for display)
-    return {
+    payload = {
         "answer": answer,
         "sources": [clean_excerpt(d.page_content) for d in docs[:3]]
     }
+    if not is_followup:
+        _answer_cache[cache_key] = payload
+    return payload
 
 @app.post("/clear-context")
 async def clear_context():
