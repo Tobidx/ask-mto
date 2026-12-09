@@ -63,6 +63,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     newChat: 'New chat',
     disclaimer:
       'Ask MTO is an independent study aid and is not affiliated with the Ontario Ministry of Transportation.',
+    builtBy: 'Built by',
     thanks: 'Thanks for the feedback',
   },
   fr: {
@@ -84,6 +85,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     newChat: 'Nouvelle discussion',
     disclaimer:
       "Ask MTO est un outil d'étude indépendant, sans affiliation avec le ministère des Transports de l'Ontario.",
+    builtBy: 'Créé par',
     thanks: 'Merci pour votre avis',
   },
 }
@@ -903,6 +905,10 @@ export default function Home() {
           </div>
           <p className="text-[11px] sm:text-xs text-gray-500 mt-2.5 text-center px-2">
             {t.footer}
+          </p>
+          <p className="text-[11px] sm:text-xs text-gray-500 mt-1 text-center px-2">
+            {t.builtBy}{' '}
+            <span className="font-semibold text-[#00563E]">Tobi Ajibola</span>
           </p>
           <p className="text-[10px] sm:text-[11px] text-gray-400 mt-0.5 text-center px-2">
             {t.disclaimer}
